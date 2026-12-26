@@ -8,20 +8,10 @@ import { decimalsOf, domain } from './ranges.js';
 import { toIso } from './dates.js';
 import { translator } from './strings.js';
 import { checklistText, mailLink, pathLines, supportText, whatsAppLink } from './summary.js';
+import { h } from './dom.js';
 import css from './style.css';
 
 let count = 0;
-
-function h(tag, props, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false && c !== ''));
-  return el;
-}
 
 const paragraphs = (value) => text(value).split(/\n\s*\n/).filter((p) => p.trim()).map((p) => h('p', {}, p.trim()));
 

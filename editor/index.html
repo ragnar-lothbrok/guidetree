@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>guidetree editor</title>
+<meta name="description" content="Make a guide, see it as a tree, try it as a customer and check it for mistakes. Everything stays in your browser.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body data-view="steps">
+<a class="skip" href="#steps">Skip to the steps</a>
+<header class="bar">
+<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree editor</a>
+<nav aria-label="Site"><a href="https://github.com/ragnar-lothbrok/guidetree#the-guide-file">Guide format</a></nav>
+</header>
+<div class="tools" role="group" aria-label="Guide file">
+<label class="vh" for="open">Open or start a guide</label>
+<select id="open">
+<option value="">Open or start…</option>
+<optgroup label="Start a new guide"><option value="new:troubleshooter">Troubleshooter</option><option value="new:eligibility">Eligibility check</option><option value="new:checklist">Checklist</option></optgroup>
+<optgroup label="Samples"><option value="wifi">Wi-Fi not working</option><option value="warranty">Appliance warranty</option><option value="club">Club checklist</option><option value="wifi.hi">Wi-Fi (Hindi)</option></optgroup>
+<option value="file">Open a file…</option>
+</select>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<button type="button" id="undo">Undo</button>
+<button type="button" id="redo">Redo</button>
+<button type="button" id="json">Edit JSON</button>
+<button type="button" id="publish" class="strong">Use this guide</button>
+</div>
+<nav class="views" aria-label="Editor views">
+<button type="button" data-to="steps">Steps</button>
+<button type="button" data-to="edit">Edit</button>
+<button type="button" data-to="preview">Preview</button>
+<button type="button" data-to="check">Check <span id="count"></span></button>
+</nav>
+<main>
+<h1 class="vh">Guide editor</h1>
+<section class="panel" id="steps" aria-labelledby="hs" tabindex="-1"><h2 id="hs">Steps</h2><div id="tree"></div></section>
+<section class="panel" id="check" aria-labelledby="hc"><h2 id="hc">Check</h2><div id="problems"></div></section>
+<section class="panel" id="edit" aria-labelledby="he"><h2 id="he" tabindex="-1">Edit</h2><div id="form"></div></section>
+<section class="panel" id="preview" aria-labelledby="hp"><div class="head"><h2 id="hp">Preview</h2><button type="button" id="jump">Show the step I am editing</button></div><div id="widget"></div></section>
+</main>
+<div role="status" id="status"></div>
+<dialog id="jsonbox" aria-labelledby="hj"><form method="dialog"><h2 id="hj">Edit JSON</h2><label class="vh" for="source">Guide as JSON</label><textarea id="source" spellcheck="false"></textarea><p class="err" id="sourceerror" role="alert"></p><div class="acts"><button type="button" class="strong" id="apply">Apply</button><button value="cancel">Cancel</button></div></form></dialog>
+<dialog id="usebox" aria-labelledby="hu"><form method="dialog"><h2 id="hu">Use this guide</h2><p id="usewarn"></p>
+<h3>Add it to your site</h3><p>Put the guide file and <a href="../dist/guidetree.min.js" download>guidetree.min.js</a> on your site, then add this where the guide should appear:</p><pre tabindex="0"><code id="snippet"></code></pre>
+<div class="acts"><button type="button" class="strong" id="download">Download the guide</button><button type="button" id="page">Download as one web page</button><button value="close">Close</button></div></form></dialog>
+<noscript>The editor needs JavaScript.</noscript>
+<script src="../dist/editor.min.js"></script>
+</body>
+</html>

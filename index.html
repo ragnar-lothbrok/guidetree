@@ -13,7 +13,7 @@ h1{font-size:clamp(1.9rem,6vw,3.1rem);line-height:1.08;letter-spacing:-.02em;fon
 h2{font-size:1.35rem;line-height:1.25;margin-bottom:10px}
 .lead{max-width:56ch;color:var(--soft)}
 .signs{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px}
-.sign{width:100%;min-height:64px;text-align:start;padding:10px 40px 10px 16px;border:2px solid var(--line);background:var(--paper);border-radius:8px;position:relative;cursor:pointer;line-height:1.35}
+.sign{width:100%;height:100%;min-height:64px;text-align:start;padding:10px 40px 10px 16px;border:2px solid var(--line);background:var(--paper);border-radius:8px;position:relative;cursor:pointer;line-height:1.35}
 .sign b,.sign span{display:block}.sign span{font-size:.9rem;color:var(--soft)}
 .sign[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 .sign[aria-pressed=true] span{color:#e2efe7}
@@ -25,6 +25,7 @@ h2{font-size:1.35rem;line-height:1.25;margin-bottom:10px}
 pre{background:var(--ink);color:#e9f2ec;padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.55 var(--mono);margin:12px 0}
 .more ul{padding-left:20px}.more li{margin-bottom:6px}
 footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;color:var(--soft);font-size:.92rem}
+@media(max-width:859px){.signs{grid-template-columns:1fr 1fr}.sign{padding:10px 12px}.sign::after{display:none}}
 @media(min-width:860px){.wrap{padding-top:52px}.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:52px;align-items:start}.demo{margin-top:0}.more{grid-template-columns:1fr 1fr;gap:52px}}
 </style>
 </head>
