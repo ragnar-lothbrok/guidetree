@@ -1,0 +1,83 @@
+{
+  "guidetree": 1,
+  "id": "warranty",
+  "kind": "eligibility",
+  "language": "en",
+  "title": "Is my appliance under warranty?",
+  "intro": "Copper Kettle Appliances (a made-up shop)",
+  "note": "This check follows our published warranty. Our service team confirms the result when they see the appliance and the bill.",
+  "timeZone": "Asia/Kolkata",
+  "start": "bill",
+  "stuck": "help",
+  "support": { "whatsapp": "910000000000", "email": "service@copperkettle.example" },
+  "steps": {
+    "bill": {
+      "type": "question",
+      "title": "Do you have the bill or the order number?",
+      "options": [
+        { "id": "yes", "label": "Yes", "next": "cause" },
+        { "id": "no", "label": "No", "next": "no-bill", "rule": "Rule 1: Proof of purchase", "reason": "We need a bill or order number to check the purchase date." }
+      ]
+    },
+    "cause": {
+      "type": "question",
+      "title": "What happened to the appliance?",
+      "options": [
+        { "id": "stopped", "label": "It stopped working, or part of it did", "next": "part" },
+        { "id": "accident", "label": "It was dropped, or water got in", "next": "paid-repair", "rule": "Rule 2: Accidents", "reason": "The warranty covers faults in the appliance. It does not cover drops or water damage." }
+      ]
+    },
+    "part": {
+      "type": "question",
+      "title": "Which part has the problem?",
+      "options": [
+        { "id": "motor", "label": "The motor", "note": "It hums, smells burnt or does not turn.", "next": "bought-motor" },
+        { "id": "other", "label": "Something else, or I am not sure", "next": "bought" }
+      ]
+    },
+    "bought": {
+      "type": "date",
+      "title": "When did you buy it?",
+      "label": "Date on the bill",
+      "image": { "src": "img/bill.svg", "alt": "A shop bill with the purchase date circled at the top right." },
+      "rules": [
+        { "id": "covered", "withinDays": 365, "next": "covered", "rule": "Rule 3: 365-day cover", "reason": "You bought it {days} days ago, on {date}. The whole appliance is covered for 365 days, up to and including {lastDay}." },
+        { "id": "expired", "olderThanDays": 365, "next": "paid-repair", "rule": "Rule 3: 365-day cover", "reason": "You bought it {days} days ago, on {date}. The 365-day cover ended on {lastDay}." }
+      ]
+    },
+    "bought-motor": {
+      "type": "date",
+      "title": "When did you buy it?",
+      "label": "Date on the bill",
+      "image": { "src": "img/bill.svg", "alt": "A shop bill with the purchase date circled at the top right." },
+      "rules": [
+        { "id": "covered", "withinYears": 5, "next": "covered", "rule": "Rule 4: 5-year motor cover", "reason": "You bought it on {date}. Motors are covered for 5 years, up to and including {lastDay}." },
+        { "id": "expired", "olderThanYears": 5, "next": "paid-repair", "rule": "Rule 4: 5-year motor cover", "reason": "You bought it on {date}. The 5-year motor cover ended on {lastDay}." }
+      ]
+    },
+    "covered": {
+      "type": "end",
+      "outcome": "good",
+      "title": "Your repair should be free",
+      "text": "Keep the bill ready and book a visit. We will confirm the cover when we see the appliance.",
+      "links": [{ "label": "Email us to book a visit", "url": "mailto:service@copperkettle.example" }]
+    },
+    "paid-repair": {
+      "type": "end",
+      "outcome": "bad",
+      "title": "This repair is not covered",
+      "text": "We can still repair it. We will tell you the price before any work starts."
+    },
+    "no-bill": {
+      "type": "end",
+      "outcome": "info",
+      "title": "Find your bill first",
+      "text": "Search your email for \"Copper Kettle\". If you paid by card, the shop can look up the order from the payment date."
+    },
+    "help": {
+      "type": "support",
+      "title": "Ask our service team",
+      "text": "Send this message and we will check it for you."
+    }
+  }
+}

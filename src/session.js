@@ -1,0 +1,268 @@
+// Walks one customer through one guide. No page or browser code in here.
+
+import { today, toDay, toIso, formatDay } from './dates.js';
+import { decimalsOf, domain, lastDay, rangeOf, scale } from './ranges.js';
+import {
+  conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, optionsOf, reachable, rulesOf, text,
+} from './guide.js';
+
+export const SAVE_VERSION = 1;
+const MAX_HISTORY = 300;
+
+/** Reads a typed number. Accepts 1,500 and 1,50,000 and Hindi digits; refuses anything unclear. */
+export function parseNumber(input) {
+  let s = String(input ?? '').trim().replace(/[०-९]/g, (c) => c.charCodeAt(0) - 0x966);
+  if (/^-?\d{1,3}(,\d{2,3})*,\d{3}(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) && Math.abs(n) < 1e12 ? n : null;
+}
+
+/** A short code for the words of a step, used to notice that a question was rewritten. */
+function wording(step) {
+  const s = JSON.stringify([step.type, text(step.title), text(step.unit),
+    optionsOf(step).map((o, i) => [idOf(o, i), text(o.label)])]);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+const fill = (template, values) =>
+  text(template).replace(/\{(\w+)\}/g, (all, key) => (Object.hasOwn(values, key) ? values[key] : all));
+
+/**
+ * Works out what an answer leads to.
+ * Returns { ok, next, value, label, ruleId, rule, reason } or { ok: false, error, limit }.
+ */
+export function answerStep(step, value, todayDay, language = 'en') {
+  if (isAnswered(step)) {
+    const isDate = step.type === 'date';
+    const decimals = decimalsOf(step);
+    let at;
+    let shown;
+    if (isDate) {
+      at = toDay(value);
+      if (at === null) return { ok: false, error: 'badDate' };
+      shown = formatDay(at, language);
+    } else {
+      const n = parseNumber(value);
+      if (n === null) return { ok: false, error: 'badNumber' };
+      at = scale(n, decimals);
+      if (!Number.isInteger(at)) {
+        return { ok: false, error: decimals ? 'tooManyDecimals' : 'wholeNumber', limit: decimals };
+      }
+      value = String(n);
+      shown = value + (text(step.unit) ? ' ' + text(step.unit) : '');
+    }
+    const [lo, hi] = domain(step, todayDay);
+    const show = (x) => (isDate ? formatDay(x, language) : String(x / 10 ** decimals));
+    if (at < lo) return { ok: false, error: isDate ? 'dateTooEarly' : 'numberTooLow', limit: show(lo) };
+    if (at > hi) {
+      if (isDate && hi === todayDay) return { ok: false, error: 'dateInFuture' };
+      return { ok: false, error: isDate ? 'dateTooLate' : 'numberTooHigh', limit: show(hi) };
+    }
+    const rules = rulesOf(step);
+    for (let i = 0; i < rules.length; i++) {
+      const r = rangeOf(step, rules[i], todayDay);
+      if (!r || at < r[0] || at > r[1]) continue;
+      const values = { value: shown };
+      if (isDate) {
+        values.date = shown;
+        values.days = String(Math.abs(todayDay - at));
+        const end = lastDay(rules[i], at);
+        if (end !== null) values.lastDay = formatDay(end, language);
+      }
+      return {
+        ok: true, next: rules[i].next, value, label: shown, ruleId: idOf(rules[i], i),
+        rule: text(rules[i].rule), reason: fill(rules[i].reason, values),
+      };
+    }
+    return { ok: false, error: 'noRule' };
+  }
+  const options = optionsOf(step);
+  if (options.length) {
+    const i = options.findIndex((o, n) => idOf(o, n) === value);
+    if (i < 0) return { ok: false, error: 'badOption' };
+    const o = options[i];
+    return {
+      ok: true, next: o.next, value, label: text(o.label), ruleId: value, rule: text(o.rule), reason: text(o.reason),
+    };
+  }
+  const only = exits(step)[0];
+  return only ? { ok: true, next: only.next, value: '', label: '', ruleId: '', rule: '', reason: '' }
+    : { ok: false, error: 'noRule' };
+}
+
+/**
+ * Can a customer open this step from a link without answering what comes before it?
+ * Not in an eligibility guide, where a skipped rule could give a wrong result, and not
+ * if a later checklist depends on an answer that would be missing.
+ */
+export function canStartAt(guide, id) {
+  const step = getStep(guide, id);
+  if (!step) return false;
+  if (id === guide.start) return true;
+  if (guide.kind === 'eligibility' || step.type === 'support') return false;
+  const ahead = reachable(guide, [id]);
+  for (const other of ahead) {
+    for (const item of list(getStep(guide, other).items)) {
+      if (conditionsOf(item).some((c) => !ahead.has(c.step))) return false;
+    }
+  }
+  return true;
+}
+
+export class Session {
+  constructor(guide, { now, language, from, force } = {}) {
+    this.guide = guide;
+    this.now = now || (() => new Date());
+    this.language = language || text(guide.language) || 'en';
+    this.from = from && getStep(guide, from) && (force || canStartAt(guide, from)) ? from : text(guide.start);
+    this.history = [];
+    this.current = this.from;
+    this.ticks = {};
+  }
+
+  get step() { return getStep(this.guide, this.current); }
+
+  get today() { return today(this.guide.timeZone, this.now()); }
+
+  get todayIso() { return toIso(this.today); }
+
+  /** Answers the current step and moves on. Returns the same result as answerStep. */
+  answer(value) {
+    const step = this.step;
+    if (!step) return { ok: false, error: 'missingStep' };
+    const result = answerStep(step, value, this.today, this.language);
+    if (!result.ok) return result;
+    if (!getStep(this.guide, result.next)) return { ok: false, error: 'missingStep' };
+    this.history.push({ step: this.current, wording: wording(step), ...result });
+    if (this.history.length > MAX_HISTORY) {
+      this.history.shift();
+      this.from = this.history[0].step;
+    }
+    this.current = result.next;
+    return result;
+  }
+
+  /** Opens the "still stuck" step from wherever the customer is. */
+  stuck() {
+    const id = this.guide.stuck;
+    if (!getStep(this.guide, id) || id === this.current) return false;
+    this.history.push({
+      step: this.current, wording: this.step ? wording(this.step) : '', stuck: true,
+      ok: true, next: id, value: '', label: '', ruleId: '', rule: '', reason: '',
+    });
+    this.current = id;
+    return true;
+  }
+
+  back() { return this.goBackTo(this.history.length - 1); }
+
+  goBackTo(index) {
+    if (!(index >= 0 && index < this.history.length)) return false;
+    const entry = this.history[index];
+    this.history.length = index;
+    this.current = entry.step;
+    this.lastAnswer = entry.value;
+    return true;
+  }
+
+  restart() {
+    this.history = [];
+    this.ticks = {};
+    this.from = text(this.guide.start);
+    this.current = this.from;
+  }
+
+  /** The most recent answer given at a step on the path to here. */
+  answerAt(id) {
+    for (let i = this.history.length - 1; i >= 0; i--) {
+      if (this.history[i].step === id && !this.history[i].stuck) return this.history[i];
+    }
+    return null;
+  }
+
+  /** Checklist items that apply, given the answers so far. */
+  items(id = this.current) {
+    const step = getStep(this.guide, id);
+    return list(step?.items).map((item, i) => ({ ...item, id: idOf(item, i) }))
+      .filter((item) => conditionsOf(item).every((c) => {
+        const given = this.answerAt(c.step);
+        const wanted = (Array.isArray(c.is) ? c.is : [c.is]).map(text);
+        return !!given && wanted.includes(given.ruleId);
+      }));
+  }
+
+  isTicked(item, id = this.current) { return this.ticks[id + '/' + item] === true; }
+
+  tick(item, on, id = this.current) {
+    if (on) this.ticks[id + '/' + item] = true;
+    else delete this.ticks[id + '/' + item];
+  }
+
+  /** The rule or answer that led to the result being shown. */
+  decidedBy() {
+    for (let i = this.history.length - 1; i >= 0; i--) {
+      if (this.history[i].reason || this.history[i].rule) return this.history[i];
+    }
+    return null;
+  }
+
+  save() {
+    return {
+      v: SAVE_VERSION, id: text(this.guide.id), from: this.from, current: this.current, savedAt: this.now().getTime(),
+      history: this.history.map((h) => ({ step: h.step, wording: h.wording, value: h.value, next: h.next, stuck: h.stuck })),
+      ticks: this.ticks,
+    };
+  }
+
+  /**
+   * Rebuilds a session by answering the current guide again with the saved answers.
+   * If the guide was edited, or time has moved a date past a limit, it stops at the
+   * last step that still matches. Returns { session, status }, where status is
+   * "none", "same" or "changed".
+   */
+  static resume(guide, saved, options = {}) {
+    const fresh = new Session(guide, options);
+    const none = { session: fresh, status: 'none' };
+    if (!isObject(saved) || saved.v !== SAVE_VERSION || saved.id !== text(guide.id) || !Array.isArray(saved.history)) return none;
+    const maxDays = options.resumeDays ?? 30;
+    const age = fresh.now().getTime() - saved.savedAt;
+    if (!(age < maxDays * 86400000)) return none;
+    const s = new Session(guide, { ...options, from: text(saved.from) });
+    let changed = s.from !== saved.from;
+    for (const h of changed ? [] : saved.history.slice(0, MAX_HISTORY)) {
+      if (!isObject(h) || h.step !== s.current || !s.step || h.wording !== wording(s.step)) { changed = true; break; }
+      if (h.stuck === true) {
+        if (!s.stuck()) { changed = true; break; }
+        continue;
+      }
+      const before = s.current;
+      const result = s.answer(text(h.value));
+      if (!result.ok) { changed = true; break; }
+      if (result.next !== h.next) {
+        s.history.pop();
+        s.current = before;
+        changed = true;
+        break;
+      }
+    }
+    if (isObject(saved.ticks)) {
+      for (const [k, v] of Object.entries(saved.ticks)) if (v === true) s.ticks[k] = true;
+    }
+    if (!s.history.length && !Object.keys(s.ticks).length) return changed ? { session: s, status: 'changed' } : none;
+    return { session: s, status: changed ? 'changed' : 'same' };
+  }
+
+  /** Moves the walk so far onto an edited guide. Used by the editor's live preview. */
+  static carryOver(guide, old, options = {}) {
+    const s = new Session(guide, { now: old.now, from: old.from, force: true, ...options });
+    for (const h of old.history) {
+      if (h.step !== s.current) break;
+      if (h.stuck ? !s.stuck() : !s.answer(h.value).ok) break;
+    }
+    s.ticks = { ...old.ticks };
+    return s;
+  }
+}

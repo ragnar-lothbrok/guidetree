@@ -1,0 +1,80 @@
+// Safe ways to read a guide. The file may be half written (in the editor) or
+// come from somewhere else, so nothing here trusts its shape.
+
+export const STEP_TYPES = ['question', 'instruction', 'date', 'number', 'checklist', 'support', 'end'];
+export const KINDS = ['troubleshooter', 'eligibility', 'checklist'];
+/** Steps where a guide is allowed to stop. */
+export const FINAL = ['checklist', 'support', 'end'];
+
+export const isObject = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
+export const text = (x) => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '');
+export const list = (x) => (Array.isArray(x) ? x.filter(isObject) : []);
+
+/** Looks up a step without being fooled by names like "constructor". */
+export function getStep(guide, id) {
+  const steps = isObject(guide) && isObject(guide.steps) ? guide.steps : {};
+  return typeof id === 'string' && Object.hasOwn(steps, id) && isObject(steps[id]) ? steps[id] : null;
+}
+
+export const stepIds = (guide) => (isObject(guide?.steps) ? Object.keys(guide.steps) : []);
+
+/** The id of an option, item or rule. Falls back to its position. */
+export const idOf = (thing, index) => text(thing.id) || String(index + 1);
+
+export const isAnswered = (step) => step.type === 'date' || step.type === 'number';
+
+/** Choices shown as buttons. A question with "next" but no options acts like an instruction. */
+export const optionsOf = (step) =>
+  (step.type === 'question' || step.type === 'instruction' ? list(step.options) : []);
+
+export const rulesOf = (step) => (isAnswered(step) ? list(step.rules) : []);
+
+/** Every way out of a step: [{ next, label, part }]. */
+export function exits(step) {
+  if (FINAL.includes(step.type)) return [];
+  if (isAnswered(step)) {
+    return rulesOf(step).map((r, i) => ({ next: r.next, part: r, index: i, where: 'rules' }));
+  }
+  const options = optionsOf(step);
+  if (options.length || step.type === 'question') {
+    return options.map((o, i) => ({ next: o.next, part: o, index: i, where: 'options' }));
+  }
+  return [{ next: step.next, part: step, index: 0, where: 'next' }];
+}
+
+/** All steps that can be reached from a set of steps, including those steps. */
+export function reachable(guide, from, exitsOf = exits) {
+  const seen = new Set();
+  const queue = [...from];
+  while (queue.length) {
+    const id = queue.pop();
+    const step = getStep(guide, id);
+    if (!step || seen.has(id)) continue;
+    seen.add(id);
+    for (const e of exitsOf(step, id)) queue.push(e.next);
+  }
+  return seen;
+}
+
+export const conditionsOf = (item) => (isObject(item.showIf) ? [item.showIf] : list(item.showIf));
+
+/** Only ordinary web, mail, phone and relative addresses are allowed as links. */
+export function safeLink(url) {
+  const s = text(url).trim();
+  // eslint-disable-next-line no-control-regex
+  if (!s || /[\u0000-\u001f]/.test(s)) return '';
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(s);
+  return !scheme || /^(https?|mailto|tel)$/i.test(scheme[1]) ? s : '';
+}
+
+export function safeImage(url) {
+  const s = text(url).trim();
+  if (/^data:/i.test(s)) return /^data:image\/(png|jpeg|gif|webp|avif|svg\+xml)[;,]/i.test(s) ? s : '';
+  const link = safeLink(s);
+  return /^(mailto|tel):/i.test(link) ? '' : link;
+}
+
+export const phoneDigits = (x) => {
+  const digits = text(x).replace(/[\s()+-]/g, '');
+  return /^[1-9]\d{7,14}$/.test(digits) ? digits : '';
+};

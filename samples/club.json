@@ -1,0 +1,51 @@
+{
+  "guidetree": 1,
+  "id": "club",
+  "kind": "checklist",
+  "language": "en",
+  "title": "Join the photo walk club",
+  "intro": "Banyan Street Photo Walkers (a made-up club)",
+  "start": "age",
+  "steps": {
+    "age": {
+      "type": "number",
+      "title": "How old is the person joining?",
+      "label": "Age in years",
+      "unit": "years",
+      "min": 0,
+      "max": 120,
+      "rules": [
+        { "id": "too-young", "below": 12, "next": "too-young" },
+        { "id": "junior", "min": 12, "max": 17, "next": "camera" },
+        { "id": "adult", "min": 18, "next": "camera" }
+      ]
+    },
+    "camera": {
+      "type": "question",
+      "title": "Will you borrow a camera from the club?",
+      "options": [
+        { "id": "borrow", "label": "Yes, please lend me one", "next": "papers" },
+        { "id": "own", "label": "No, I will bring my own", "note": "A phone is fine.", "next": "papers" }
+      ]
+    },
+    "papers": {
+      "type": "checklist",
+      "title": "Bring these to your first walk",
+      "text": "Tick each one as you pack it. Your ticks are saved on this device.",
+      "items": [
+        { "id": "form", "label": "Filled-in joining form", "note": "Copies are also available at the meeting point." },
+        { "id": "photo", "label": "Two passport-size photos" },
+        { "id": "parent", "label": "Permission letter signed by a parent or guardian", "showIf": { "step": "age", "is": "junior" } },
+        { "id": "deposit", "label": "Camera deposit receipt", "note": "You get the deposit back when you return the camera.", "showIf": { "step": "camera", "is": "borrow" } },
+        { "id": "id", "label": "Any photo ID", "showIf": { "step": "camera", "is": "borrow" } },
+        { "id": "water", "label": "Water bottle and a cap", "optional": true }
+      ]
+    },
+    "too-young": {
+      "type": "end",
+      "outcome": "info",
+      "title": "Try our family walk instead",
+      "text": "The club is for people aged 12 and over. Younger children are welcome on the family walk with an adult."
+    }
+  }
+}

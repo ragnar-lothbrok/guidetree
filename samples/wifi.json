@@ -1,0 +1,102 @@
+{
+  "guidetree": 1,
+  "id": "wifi",
+  "kind": "troubleshooter",
+  "language": "en",
+  "title": "Wi-Fi not working",
+  "intro": "Lantern Lane Internet (a made-up company)",
+  "start": "light",
+  "stuck": "help",
+  "support": { "whatsapp": "910000000000", "email": "help@lanternlane.example" },
+  "steps": {
+    "light": {
+      "type": "question",
+      "title": "What does the internet light on the router show?",
+      "text": "It is the light marked with a globe.",
+      "image": { "src": "img/router-lights.svg", "alt": "Front of a router with three lights: power on the left, internet with a globe in the middle, and Wi-Fi on the right." },
+      "options": [
+        { "id": "off", "label": "No lights at all", "next": "power" },
+        { "id": "red", "label": "Red or blinking", "next": "restart" },
+        { "id": "green", "label": "Steady green", "next": "devices" }
+      ]
+    },
+    "power": {
+      "type": "instruction",
+      "title": "Check the power",
+      "list": [
+        "Push the power plug firmly into the router and the wall socket.",
+        "Try a different wall socket that you know works.",
+        "Press the power button on the back of the router."
+      ],
+      "image": { "src": "img/router-back.svg", "alt": "Back of a router. The round power socket is on the left, next to the power button." },
+      "options": [
+        { "id": "on", "label": "The lights came on", "next": "light" },
+        { "id": "still-off", "label": "Still no lights", "next": "help" }
+      ]
+    },
+    "restart": {
+      "type": "instruction",
+      "title": "Restart the router",
+      "list": [
+        "Unplug the router from the wall.",
+        "Wait 30 seconds.",
+        "Plug it back in and wait 3 minutes for the lights to settle."
+      ],
+      "options": [
+        { "id": "fixed", "label": "The light is green now", "next": "devices" },
+        { "id": "same", "label": "Still red or blinking", "next": "cable" }
+      ]
+    },
+    "cable": {
+      "type": "instruction",
+      "title": "Check the internet cable",
+      "text": "This is the cable that runs from the wall box to the port marked WAN.",
+      "image": { "src": "img/router-back.svg", "alt": "Back of a router. The WAN port is on the right, apart from the other ports." },
+      "list": ["Unplug both ends of the cable.", "Push them back in until they click.", "Look for cuts or sharp bends."],
+      "options": [
+        { "id": "fixed", "label": "The light is green now", "next": "devices" },
+        { "id": "same", "label": "No change", "next": "help" },
+        { "id": "damaged", "label": "The cable is damaged", "next": "new-cable" }
+      ]
+    },
+    "devices": {
+      "type": "question",
+      "title": "Is the internet working on your phone or laptop?",
+      "options": [
+        { "id": "all", "label": "Yes, everywhere", "next": "fixed" },
+        { "id": "some", "label": "On some devices only", "next": "forget" },
+        { "id": "none", "label": "Not on any device", "next": "help" }
+      ]
+    },
+    "forget": {
+      "type": "instruction",
+      "title": "Join the Wi-Fi again on that device",
+      "list": [
+        "Open the Wi-Fi settings on the device.",
+        "Choose your network, then choose Forget.",
+        "Pick the network again and type the password printed under the router."
+      ],
+      "options": [
+        { "id": "fixed", "label": "It works now", "next": "fixed" },
+        { "id": "same", "label": "It still does not work", "next": "help" }
+      ]
+    },
+    "new-cable": {
+      "type": "end",
+      "outcome": "info",
+      "title": "You need a new cable",
+      "text": "Any Cat 5e or Cat 6 network cable will fit. We can also bring one when a technician visits.\n\nOnce the new cable is in, start this guide again if the light is not green."
+    },
+    "fixed": {
+      "type": "end",
+      "outcome": "good",
+      "title": "Your Wi-Fi is working again",
+      "text": "If it drops again this week, tell us. Repeated drops usually mean a fault on the line."
+    },
+    "help": {
+      "type": "support",
+      "title": "Let us take it from here",
+      "text": "Send us this message. It lists what you have already tried, so we will not ask you to do it again."
+    }
+  }
+}

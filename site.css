@@ -1,0 +1,16 @@
+:root{--bg:#eaf0eb;--paper:#fff;--ink:#17231d;--soft:#4c5c53;--line:#c3cfc6;--green:#0b5d3b;--yellow:#ffc83d;--red:#a8321a;--focus:#1457d9;
+--sans:"Avenir Next",Avenir,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans)}
+h1,h2,h3,p,ul,ol,pre{margin:0}
+a{color:var(--green);text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:#fff;padding:10px 16px;z-index:9}.skip:focus{top:8px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding:10px 18px;background:var(--green);color:#fff}
+.bar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}
+.bar nav{display:flex;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;text-decoration:none}
+.logo svg{width:30px;height:30px}

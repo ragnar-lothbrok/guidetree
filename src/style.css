@@ -1,0 +1,75 @@
+:host{display:block;font-size:max(16px,1em);text-align:start;letter-spacing:normal;text-transform:none;text-indent:0;white-space:normal;word-spacing:normal}
+:host([hidden]){display:none}
+*{box-sizing:border-box}
+.gt{--bg:#fff;--ink:#17231d;--soft:#53635a;--line:#c9d4cc;--tint:#f0f5f1;--bad:#a8321a;--focus:#1457d9;--mark:#ffc83d;
+background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;line-height:1.5;overflow:hidden;overflow-wrap:break-word}
+.dark{--bg:#141b17;--ink:#edf3ee;--soft:#a9b8ae;--line:#3b4a41;--tint:#1e2822;--bad:#ff9c86;--focus:#8db7ff;color-scheme:dark}
+@media(prefers-color-scheme:dark){.auto{--bg:#141b17;--ink:#edf3ee;--soft:#a9b8ae;--line:#3b4a41;--tint:#1e2822;--bad:#ff9c86;--focus:#8db7ff;color-scheme:dark}}
+p,h2,ul,ol{margin:0;padding:0}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h2:focus{outline:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--accent);color:var(--on)}
+.name{font-weight:650;line-height:1.3}
+.intro{font-size:.82em;opacity:.92}
+.top button{flex:none;min-height:44px;padding:4px 14px;border:1.5px solid currentColor;border-radius:99px;background:none;font-size:.88em}
+.top button:focus-visible{outline-color:currentColor}
+.main{padding:20px 18px 6px}
+.notice{margin:0 0 16px;padding:10px 14px;border-radius:8px;background:var(--tint);border-inline-start:4px solid var(--mark);font-size:.94em}
+.count{color:var(--soft);font-size:.88em}
+h2{font-size:1.4em;line-height:1.25;font-weight:700;margin:2px 0 10px;text-wrap:balance}
+.main p+p{margin-top:.7em}
+.body{margin-bottom:14px}
+img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin:4px 0 16px;background:var(--tint)}
+.do{list-style:none;counter-reset:n;margin:0 0 18px}
+.do li{counter-increment:n;position:relative;padding:0 0 12px 42px;min-height:40px}
+.do li:before{content:counter(n);position:absolute;inset-inline-start:0;top:-1px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:.86em;line-height:28px;text-align:center}
+.do li:not(:last-child):after{content:"";position:absolute;inset-inline-start:13px;top:31px;bottom:5px;width:2px;background:var(--line)}
+.opts{list-style:none;display:grid;gap:10px;margin:4px 0 16px}
+.opt{display:flex;width:100%;align-items:center;gap:12px;min-height:54px;padding:10px 16px;text-align:start;background:var(--bg);border:1.5px solid var(--soft);border-radius:10px;font-weight:600}
+.opt>span{flex:1}
+.opt small,.item small{display:block;font-weight:400;color:var(--soft);font-size:.88em}
+.opt:after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:2.500px 2.500px 0 0;transform:rotate(45deg);margin-inline-end:4px}
+.opt:hover,.opt.was{background:var(--tint);border-color:var(--ink)}
+.go{min-height:50px;padding:10px 22px;border:1.5px solid var(--accent);border-radius:10px;background:var(--accent);color:var(--on);font-weight:650}
+.go:hover{box-shadow:inset 0 0 0 99px #0002}
+form{margin:4px 0 16px}
+label.f{display:block;font-weight:600;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.in{min-height:50px;flex:1 1 170px;min-width:0;max-width:280px;padding:8px 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);font-size:max(16px,1em)}
+.in[aria-invalid=true]{border-color:var(--bad);border-width:2px}
+.err{color:var(--bad);font-weight:600;margin-top:8px}
+.err:empty{display:none}
+.items{list-style:none;margin:4px 0 14px;border-top:1px solid var(--line)}
+.item{border-bottom:1px solid var(--line);padding:4px 0}
+.item label{display:flex;gap:14px;align-items:flex-start;padding:9px 2px;min-height:48px;cursor:pointer}
+.item input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:var(--accent)}
+.item a{display:inline-block;margin:0 0 10px 40px;font-size:.92em}
+.prog{font-weight:650;margin-bottom:14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 16px}
+.act{display:inline-flex;align-items:center;min-height:48px;padding:8px 16px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);font-weight:600;text-decoration:none}
+.act:hover{background:var(--tint)}
+.act.go{background:var(--accent)}
+textarea{display:block;width:100%;min-height:190px;padding:12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);resize:vertical;font-size:max(16px,.95em)}
+.hint{color:var(--soft);font-size:.9em;margin:6px 0 14px}
+.res{display:flex;gap:14px;align-items:flex-start}
+.res svg{flex:none;width:40px;height:40px;margin-top:2px}
+.why{margin:4px 0 16px;padding:12px 16px;border:1.5px solid var(--line);border-radius:10px;background:var(--tint)}
+.why b{display:block}
+.why .count{margin-bottom:2px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 18px;padding:4px 18px 10px}
+.foot button,.trail button{min-height:44px;padding:4px 2px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;text-align:start}
+.trail{border-top:1px solid var(--line);padding:0 18px}
+summary{min-height:48px;padding:12px 0;cursor:pointer;font-weight:600}
+.trail ol{list-style:none;margin:0 0 14px 6px}
+.trail li{position:relative;padding:0 0 10px 24px;border-inline-start:2px solid var(--line)}
+.trail li:last-child{border-color:transparent}
+.trail li:before{content:"";position:absolute;inset-inline-start:-7px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--ink)}
+.trail li b{display:block;font-weight:650}
+.note{border-top:1px solid var(--line);padding:12px 18px;color:var(--soft);font-size:.86em}
+.wait{padding:28px 18px}
+@media(prefers-reduced-motion:no-preference){.main>*{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateX(10px)}}}
+@media(forced-colors:active){.go,.opt,.act{border-color:ButtonText}}

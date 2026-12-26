@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>body{margin:0;padding:16px;background:#eaf0eb;font:17px/1.5 system-ui,sans-serif}main{max-width:640px;margin:0 auto}</style>
+</head>
+<body>
+<main><div id="guide"></div></main>
+<script src="dist/guidetree.min.js"></script>
+<script>
+// Shows a guide full page: play.html?guide=samples/wifi.json&language=hi
+// Only guides on this site are opened, so nobody can use this address to show their own.
+const query = new URLSearchParams(location.search);
+const url = new URL(query.get('guide') || 'samples/wifi.json', location.href);
+const host = document.getElementById('guide');
+host.addEventListener('guidetree:ready', () => { document.title = host.shadowRoot.querySelector('.name').textContent; });
+if (url.origin === location.origin) guidetree.mount(host, { guide: url.href, language: query.get('language') || undefined });
+else host.textContent = 'This page only opens guides from its own site.';
+</script>
+</body>
+</html>

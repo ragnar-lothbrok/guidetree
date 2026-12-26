@@ -1,0 +1,41 @@
+{
+  "name": "guidetree",
+  "version": "0.1.0",
+  "description": "A small widget that walks a customer through a few questions to an answer, a fix or a checklist. No server needed.",
+  "license": "MIT",
+  "author": "Raghunandan Gupta",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ragnar-lothbrok/guidetree.git"
+  },
+  "homepage": "https://ragnar-lothbrok.github.io/guidetree/",
+  "bin": {
+    "guidetree": "bin/guidetree.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./check": "./src/check.js",
+    "./widget": "./dist/guidetree.min.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "dist",
+    "samples"
+  ],
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test test/*.test.js",
+    "check": "node bin/guidetree.js check samples/*.json",
+    "serve": "node scripts/serve.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1"
+  }
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>guidetree: a few questions, then the answer</title>
+<meta name="description" content="An open source widget that walks a customer through a few questions to a fix, a decision or a checklist. No server needed.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<style>
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
+h1{font-size:clamp(1.9rem,6vw,3.1rem);line-height:1.08;letter-spacing:-.02em;font-weight:700;text-wrap:balance;margin-bottom:14px}
+h2{font-size:1.35rem;line-height:1.25;margin-bottom:10px}
+.lead{max-width:56ch;color:var(--soft)}
+.signs{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px}
+.sign{width:100%;min-height:64px;text-align:start;padding:10px 40px 10px 16px;border:2px solid var(--line);background:var(--paper);border-radius:8px;position:relative;cursor:pointer;line-height:1.35}
+.sign b,.sign span{display:block}.sign span{font-size:.9rem;color:var(--soft)}
+.sign[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.sign[aria-pressed=true] span{color:#e2efe7}
+.sign::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid;border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg)}
+.demo{margin-top:18px;min-width:0}
+.demo>p{margin-top:10px;font-size:.92rem;color:var(--soft)}
+.more{margin-top:52px;display:grid;gap:36px}
+.more>*{min-width:0}
+pre{background:var(--ink);color:#e9f2ec;padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.55 var(--mono);margin:12px 0}
+.more ul{padding-left:20px}.more li{margin-bottom:6px}
+footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;color:var(--soft);font-size:.92rem}
+@media(min-width:860px){.wrap{padding-top:52px}.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:52px;align-items:start}.demo{margin-top:0}.more{grid-template-columns:1fr 1fr;gap:52px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+<a class="logo" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree</a>
+<nav aria-label="Site"><a href="editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
+</header>
+<main class="wrap" id="main">
+<div class="hero">
+<div>
+<h1>A few questions, then the answer</h1>
+<p class="lead">guidetree walks your customer to a fix, a decision or a checklist. You write the steps in one JSON file and add one script tag. Answers stay in the customer's browser.</p>
+<ul class="signs" id="signs">
+<li><button class="sign" type="button" data-file="wifi" aria-pressed="true"><b>Fix a problem</b><span>Wi-Fi not working</span></button></li>
+<li><button class="sign" type="button" data-file="warranty" aria-pressed="false"><b>Check a rule</b><span>Is my appliance under warranty?</span></button></li>
+<li><button class="sign" type="button" data-file="club" aria-pressed="false"><b>Get a checklist</b><span>What to bring to join a club</span></button></li>
+<li><button class="sign" type="button" data-file="wifi.hi" aria-pressed="false" lang="hi"><b>हिन्दी में देखें</b><span>Wi-Fi नहीं चल रहा</span></button></li>
+</ul>
+</div>
+<div class="demo">
+<div id="demo"></div>
+<p>The companies, club and contact details in these samples are made up. <a id="edit" href="editor/#sample=wifi">Open this guide in the editor</a></p>
+</div>
+</div>
+<div class="more">
+<section>
+<h2>Add it to your site</h2>
+<p>Copy <a href="dist/guidetree.min.js" download>guidetree.min.js</a> and your guide to your site, then put this where the guide should appear:</p>
+<pre tabindex="0"><code>&lt;script src="guidetree.min.js"
+        data-guide="wifi.json" defer&gt;&lt;/script&gt;</code></pre>
+<p>The widget keeps its own styles, so your site and the guide do not affect each other.</p>
+</section>
+<section>
+<h2>Check a guide before customers see it</h2>
+<p>The editor and the command line tool look for the same mistakes:</p>
+<ul>
+<li>dead ends, and steps nothing leads to</li>
+<li>loops with no way out</li>
+<li>dates or numbers that no rule covers, leap years included</li>
+<li>images that are missing or have no description</li>
+</ul>
+<p><a href="editor/">Open the editor</a></p>
+</section>
+</div>
+<footer>Open source under the MIT licence. The Hindi text still needs a review by a native speaker.</footer>
+</main>
+<script src="dist/guidetree.min.js"></script>
+<script>
+let widget;
+const signs = document.querySelectorAll('.sign');
+function show(name) {
+  widget?.destroy();
+  widget = guidetree.mount(document.getElementById('demo'), { guide: `samples/${name}.json` });
+  signs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.file === name)));
+  document.getElementById('edit').href = `editor/#sample=${name}`;
+}
+signs.forEach((b) => b.addEventListener('click', () => show(b.dataset.file)));
+const linked = /^#guidetree=([\w-]+)\//.exec(location.hash);
+show({ warranty: 'warranty', club: 'club', 'wifi-hi': 'wifi.hi' }[linked?.[1]] || 'wifi');
+</script>
+</body>
+</html>
