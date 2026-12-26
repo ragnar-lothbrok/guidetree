@@ -1,7 +1,16 @@
 {
   "name": "guidetree",
-  "version": "0.1.0",
-  "description": "A small widget that walks a customer through a few questions to an answer, a fix or a checklist. No server needed.",
+  "version": "0.1.1",
+  "description": "A small widget that walks a customer through a few questions to a fix, a decision or a checklist. No server needed.",
+  "keywords": [
+    "decision-tree",
+    "troubleshooter",
+    "checklist",
+    "eligibility",
+    "customer-support",
+    "widget",
+    "accessibility"
+  ],
   "license": "MIT",
   "author": "Raghunandan Gupta",
   "type": "module",
@@ -16,6 +25,7 @@
   "exports": {
     ".": "./src/index.js",
     "./check": "./src/check.js",
+    "./mount": "./dist/guidetree.mjs",
     "./widget": "./dist/guidetree.min.js"
   },
   "files": [
@@ -36,6 +46,7 @@
   "devDependencies": {
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
-    "jsdom": "^29.1.1"
+    "jsdom": "^29.1.1",
+    "playwright-core": "^1.66.1"
   }
 }

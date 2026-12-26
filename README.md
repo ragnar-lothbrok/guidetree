@@ -44,14 +44,68 @@ For several guides on one page, load the script once and add an element for each
 | `data-links="off"` | Do not offer or follow links to steps |
 | `data-words` | Address of an extra language file |
 
-From JavaScript: `guidetree.mount(element, { guide, language, accent, theme, resume, links })`, where `guide` is an address or an object. If you use a bundler, import `mount` from `dist/guidetree.mjs`.
+### From JavaScript
 
-The element sends `guidetree:ready`, `guidetree:step` and `guidetree:error` events. You can use them for your own statistics. The widget itself sends nothing anywhere.
+The script tag adds `window.guidetree`:
+
+```js
+const widget = guidetree.mount(document.querySelector('#help'), { guide: 'wifi.json' });
+```
+
+If you use a bundler, install from GitHub (guidetree is not on npm) and import the same function:
+
+```sh
+npm install github:ragnar-lothbrok/guidetree#v0.1.1
+```
+
+```js
+import { mount, addLanguage } from 'guidetree/mount';
+
+mount(document.querySelector('#help'), { guide: '/guides/wifi.json' });
+```
+
+| Option | What it does |
+| --- | --- |
+| `guide` | Address of the guide, `#id` of a JSON script on the page, or the guide as an object |
+| `language`, `accent`, `theme` | The same as the attributes above |
+| `resume` | `false` to not remember the customer's place. The default is `true` |
+| `resumeDays` | How many days saved progress is kept. The default is 30 |
+| `links` | `false` to not offer or follow links to steps. The default is `true` |
+| `base` | Address that relative images start from, when the guide is an object or is on the page. The default is the page address |
+
+`mount` returns an object with:
+
+| Name | What it does |
+| --- | --- |
+| `update(guide)` | Swaps in an edited guide object and keeps the customer's place where it can |
+| `show(stepId)` | Jumps to a step. It is meant for previews, because it can skip the rules of an eligibility check |
+| `restart()` | Clears the answers and ticks and goes to the first step |
+| `forget()` | Deletes the saved progress. The step on screen does not change, and the next answer is saved again |
+| `destroy()` | Removes the widget from the page. Saved progress is kept |
+| `session` | Where the customer is, for example `session.current` (step id) and `session.history`. It is `undefined` until the guide has loaded, so wait for `guidetree:ready` |
+
+`addLanguage(file)` adds a language, or changes some of the words in one. Call it before `mount`. The object has the same shape as a [language file](#languages): `{ language, name, strings }`. With the script tag it is `guidetree.addLanguage`.
+
+### Events
+
+The element sends these events, and they bubble. You can use them for your own statistics. The widget itself sends nothing anywhere.
+
+| Event | When | `event.detail` |
+| --- | --- | --- |
+| `guidetree:ready` | The guide is on screen | `guide` (guide id), `step` (step id) |
+| `guidetree:step` | The customer moved to another step, including back and start again | `guide`, `step`, `type` (step type) |
+| `guidetree:error` | The guide could not be loaded | Empty |
+
+```js
+document.addEventListener('guidetree:step', (event) => {
+  console.log(event.detail.guide, event.detail.step, event.detail.type);
+});
+```
 
 ### One page with everything inside
 
 ```sh
-npx github:ragnar-lothbrok/guidetree#v0.1.0 page wifi.json wifi.html
+npx github:ragnar-lothbrok/guidetree#v0.1.1 page wifi.json wifi.html
 ```
 
 This makes one HTML file that you can put on any host. Images stay separate unless they are stored inside the guide as `data:` addresses.
@@ -87,9 +141,9 @@ This makes one HTML file that you can put on any host. Images stay separate unle
 }
 ```
 
-**Guide:** `id` (used for saved progress and links), `kind` (`troubleshooter`, `eligibility` or `checklist`), `title`, `start` and `steps` are needed. Optional: `intro`, `note`, `language`, `timeZone`, `support` (`whatsapp`, `email`, `phone`) and `stuck`, the step that the "Still stuck?" button opens.
+**Guide:** `guidetree` (the format version, always `1`), `id` (letters, numbers, `-` and `_`, used for saved progress and links), `kind` (`troubleshooter`, `eligibility` or `checklist`), `title`, `start` and `steps` are needed. Optional: `intro`, `note`, `language`, `timeZone`, `support` (`whatsapp`, `email`, `phone`) and `stuck`, the step that the "Still stuck?" button opens.
 
-**Every step:** `type` and `title`. Optional: `text` (an empty line starts a new paragraph), `image` (`{ "src": "...", "alt": "..." }`) and `comment`, which customers never see. All text is shown as plain text. HTML is not supported.
+**Every step:** `type` and `title`. Optional: `text` (an empty line starts a new paragraph), `image` (`{ "src": "...", "alt": "..." }`) and `comment`, which is not shown to customers. All text is shown as plain text. HTML is not supported.
 
 | Step type | Fields |
 | --- | --- |
@@ -97,9 +151,13 @@ This makes one HTML file that you can put on any host. Images stay separate unle
 | `instruction` | `list` (numbered actions), then `next`, or `options` to ask if it worked |
 | `date` | `rules`, and optionally `label`, `min`, `max`, `allowFuture` |
 | `number` | `rules`, and optionally `label`, `unit`, `min`, `max`, `decimals` |
-| `checklist` | `items`: each has `id`, `label`, and optionally `note`, `link`, `optional`, `showIf`. Also `links` |
+| `checklist` | `items`: each has `id`, `label`, and optionally `note`, `link` (a plain address), `optional` (`true`), `showIf`. Also `links` |
 | `support` | Shows the message to support. Also `links` |
 | `end` | `outcome` (`good`, `bad` or `info`) and `links` |
+
+**Links:** `links` is a list of buttons, each with a `label` and a `url`, for example `[{ "label": "Book a repair", "url": "https://shop.example/repair" }]`. A checklist item's `link` is just the address, for example `"link": "https://shop.example/form.pdf"`. Addresses can start with `http:`, `https:`, `mailto:` or `tel:`, or be a path on your site. The checker reports any other kind, and the widget does not show it.
+
+**Images** can use the same web addresses and paths, or a `data:image/...` address. Relative paths start from the guide file.
 
 **Rules** are plain data. Nothing in a guide is ever run as code. The first rule that matches is used, and a rule with two limits needs both to be true.
 
@@ -115,6 +173,8 @@ How dates are counted:
 - The day of purchase is day 0, so `withinDays: 365` includes day 365 and not day 366.
 - 365 days and 1 year are not the same thing around a leap day. Use the one your policy says.
 - Something bought on 29 February with one year of cover is covered until 28 February.
+- Dates before 1900-01-01 are refused unless the step has an earlier `min` (`"1850-01-01"`).
+- Dates after today are refused unless the step has `"allowFuture": true`. The default is `false`. `max` can set a last date.
 - "Today" starts at midnight in `timeZone`. Without it, the customer's own clock decides.
 
 A `reason` can use `{date}`, `{days}` and `{lastDay}` in date steps, and `{value}` in number steps.
@@ -123,14 +183,14 @@ A `reason` can use `{date}`, `{days}` and `{lastDay}` in date steps, and `{value
 
 ### When you edit a guide that people are using
 
-Saved progress is kept for 30 days in the customer's browser. When they come back, their answers are checked against the current guide and today's date. If a question was reworded, an answer was removed, or a date has passed its limit, they are taken to the last step that still matches and told why.
+Saved progress is kept in the customer's browser for 30 days, or for `resumeDays`. When they come back, their answers are checked against the current guide and today's date. If a question was reworded, an answer was removed, or a date has passed its limit, they are taken to the last step that still matches and told why.
 
 Links never open the middle of an eligibility check, because skipping a rule could give the wrong result. The same goes for a checklist that depends on earlier answers.
 
 ## Check guides in CI
 
 ```sh
-npx github:ragnar-lothbrok/guidetree#v0.1.0 check guides/*.json
+npx github:ragnar-lothbrok/guidetree#v0.1.1 check guides/*.json
 ```
 
 It finds dead ends, links to steps that do not exist, steps nothing leads to, loops with no way out, missing images and descriptions, dates or numbers that no rule covers, rules that can never apply, checklist conditions that cannot be met, two steps with the same name, unsafe links and misspelt fields. Date rules are also tested around leap days and around any fixed dates in the rules.
@@ -150,7 +210,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
-      - run: npx --yes github:ragnar-lothbrok/guidetree#v0.1.0 check guides/*.json --strict
+      - run: npx --yes github:ragnar-lothbrok/guidetree#v0.1.1 check guides/*.json --strict
 ```
 
 ## Languages
@@ -161,7 +221,7 @@ To add a language, copy [`src/lang/en.json`](src/lang/en.json), change `language
 
 ## Accessibility
 
-Everything works from the keyboard. Each new step moves focus to its heading, so a screen reader reads it out. Errors, ticks and copied text are announced. Automated axe checks pass on every type of step, in light and dark, with three accent colours. It has not been tested by people who use screen readers, and automated checks do not find everything.
+Everything works from the keyboard. Each new step moves focus to its heading, so a screen reader reads it out. Errors, ticks and copied text are announced. The tests run axe in Chrome, colour contrast included, on every type of step in light and dark with three accent colours, and it finds no problems. It has not been tested by people who use screen readers, and automated checks do not find everything.
 
 ## Limits
 
@@ -183,7 +243,7 @@ Everything works from the keyboard. Each new step moves focus to its heading, so
 ```sh
 npm ci
 npm run build   # writes dist/
-npm test        # needs the build
+npm test        # needs the build, and Chrome for the contrast test
 npm run serve   # http://127.0.0.1:4717
 ```
 

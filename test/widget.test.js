@@ -226,3 +226,58 @@ test('axe finds no accessibility problems on any kind of step', async () => {
     }
   }
 });
+
+test('the documented JavaScript methods, options and events', async () => {
+  const p = page({ files: { '/wifi.json': sample('wifi') } });
+  const host = p.document.querySelector('main');
+  const seen = [];
+  for (const name of ['ready', 'step', 'error']) {
+    p.document.addEventListener(`guidetree:${name}`, (e) => seen.push([name, JSON.parse(JSON.stringify(e.detail))]));
+  }
+  p.window.guidetree.addLanguage({ language: 'xx', name: 'Test', strings: { back: 'BACK!' } });
+  const widget = p.window.guidetree.mount(host, { guide: 'wifi.json', language: 'xx' });
+  assert.equal(widget.session, undefined);
+  await tick(20);
+  const saved = () => p.window.localStorage.getItem('guidetree:wifi');
+  const heading = () => host.shadowRoot.querySelector('h2').textContent;
+  const opt = (n) => host.shadowRoot.querySelectorAll('.opt')[n].click();
+  opt(1);
+  assert.equal(widget.session.current, 'restart');
+  assert.equal(widget.session.history.length, 1);
+  assert.match(host.shadowRoot.querySelector('.foot').textContent, /BACK!/);
+  const edited = sample('wifi');
+  edited.steps.restart.title = 'Edited';
+  widget.update(edited);
+  assert.equal(heading(), 'Edited');
+  widget.forget();
+  assert.equal(saved(), null);
+  assert.equal(heading(), 'Edited');
+  opt(1);
+  assert.ok(saved());
+  widget.show('fixed');
+  assert.equal(widget.session.current, 'fixed');
+  widget.restart();
+  assert.equal(widget.session.current, 'light');
+  widget.destroy();
+  assert.equal(host.shadowRoot.childElementCount, 0);
+  assert.ok(saved(), 'destroy keeps saved progress');
+  p.window.guidetree.mount(p.document.body.appendChild(p.document.createElement('div')), { guide: 'none.json' });
+  await tick(20);
+  assert.deepEqual(seen, [
+    ['ready', { guide: 'wifi', step: 'light' }],
+    ['step', { guide: 'wifi', step: 'restart', type: 'instruction' }],
+    ['step', { guide: 'wifi', step: 'cable', type: 'instruction' }],
+    ['step', { guide: 'wifi', step: 'light', type: 'question' }],
+    ['error', {}],
+  ]);
+});
+
+test('resumeDays decides how long progress is kept', async () => {
+  const first = await show(sample('wifi'), { now: fixedNow });
+  first.press('Red or blinking');
+  const storage = { 'guidetree:wifi': first.window.localStorage.getItem('guidetree:wifi') };
+  const later = (days, options) => show(sample('wifi'), { now: () => new Date(fixedNow().getTime() + days * 86400000), ...options }, { storage });
+  assert.equal((await later(29)).heading(), 'Restart the router');
+  assert.notEqual((await later(31)).heading(), 'Restart the router');
+  assert.equal((await later(31, { resumeDays: 60 })).heading(), 'Restart the router');
+});

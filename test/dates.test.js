@@ -102,3 +102,11 @@ test('future dates are refused unless the step allows them', () => {
   assert.equal(new Session(dateGuide(rules, { min: '2026-01-01' }, top), { now }).answer('2025-12-31').error, 'dateTooEarly');
   assert.equal(new Session(dateGuide(rules, { max: '2026-06-30' }, top), { now }).answer('2026-07-01').error, 'dateTooLate');
 });
+
+test('dates before 1900 are refused unless min allows them', () => {
+  const rules = [{ id: 'any', otherwise: true, next: 'z' }];
+  const now = at('2026-12-26T06:00:00Z');
+  assert.equal(new Session(dateGuide(rules), { now }).answer('1899-12-31').error, 'dateTooEarly');
+  assert.ok(new Session(dateGuide(rules), { now }).answer('1900-01-01').ok);
+  assert.ok(new Session(dateGuide(rules, { min: '1850-01-01' }), { now }).answer('1899-12-31').ok);
+});
