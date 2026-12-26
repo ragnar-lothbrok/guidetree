@@ -24,7 +24,7 @@ Customers can go back, start again, close the page and carry on later, and copy 
 <script src="guidetree.min.js" data-guide="wifi.json" defer></script>
 ```
 
-The widget lives in a shadow root, so your styles and its styles do not mix. It uses the font of the page around it.
+The widget lives in a shadow root, so your styles and its styles do not mix. It uses the font of the page around it, and it works under a content security policy that blocks inline scripts and styles.
 
 For several guides on one page, load the script once and add an element for each:
 
@@ -171,7 +171,7 @@ Everything works from the keyboard. Each new step moves focus to its heading, so
 - A WhatsApp button opens WhatsApp with the text filled in. The customer still has to press send.
 - Very long support messages keep the newest steps and drop the oldest ones.
 - Number boxes read `1,500` as fifteen hundred. Decimal commas are not supported.
-- Checked in Chromium only so far. It should work in Safari 16.4, Firefox 111 and newer. Printing from inside another app's browser may not work.
+- Checked in Chromium only so far. It should work in recent versions of Safari and Firefox. Printing from inside another app's browser may not work.
 - Image files on other sites, and addresses that start with `/`, are not checked by the command line tool.
 
 ## Is there something similar?
