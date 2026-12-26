@@ -595,9 +595,19 @@ $('jump').addEventListener('click', () => {
 $('widget').addEventListener('guidetree:step', (e) => { here = e.detail.step; drawTree(); });
 document.querySelectorAll('.views button').forEach((b) => b.addEventListener('click', () => show(b.dataset.to)));
 
+const linkedSample = () => /^#sample=(.+)$/.exec(location.hash)?.[1];
+
+async function openLinked(name) {
+  const had = !!guide;
+  // Drop the address part, so that a reload keeps the edits.
+  history.replaceState(null, '', location.pathname);
+  if (await openSample(name) && had) say('Sample opened. Undo brings back the guide you had before.');
+}
+window.addEventListener('hashchange', () => { if (SAMPLES.includes(linkedSample())) openLinked(linkedSample()); });
+
 function start() {
   show('steps');
-  const wanted = /^#sample=(.+)$/.exec(location.hash)?.[1];
+  const wanted = linkedSample();
   let draft = null;
   try { draft = JSON.parse(localStorage.getItem(STORE)); } catch { /* start fresh */ }
   if (isObject(draft?.guide) && isObject(draft.guide.steps)) {
@@ -607,9 +617,7 @@ function start() {
     refresh(true);
   }
   if (SAMPLES.includes(wanted)) {
-    // Drop the address part, so that a reload keeps the edits.
-    history.replaceState(null, '', location.pathname);
-    openSample(wanted).then((ok) => { if (ok && draft) say('Sample opened. Undo brings back your draft.'); });
+    openLinked(wanted);
   } else if (!guide) openSample('wifi');
 }
 start();

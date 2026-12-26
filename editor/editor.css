@@ -66,5 +66,5 @@ pre{background:var(--ink);color:#e9f2ec;padding:12px 14px;border-radius:8px;over
 .views{display:none}
 main{display:grid;grid-template-columns:minmax(270px,4fr) minmax(320px,5fr) minmax(330px,5fr);grid-template-rows:auto 1fr;gap:20px 28px;padding:22px 24px;max-width:1500px;margin:0 auto}
 .panel{display:block!important}
-#steps{grid-area:1/1}#check{grid-area:2/1}#edit{grid-area:1/2/3/3}#preview{grid-area:1/3/3/4;position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}
+#check{grid-area:1/1}#steps{grid-area:2/1}#edit{grid-area:1/2/3/3}#preview{grid-area:1/3/3/4;position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}
 }

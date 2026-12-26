@@ -10,8 +10,8 @@ export function pathLines(session, t) {
   return session.history.map((h) => {
     const step = getStep(session.guide, h.step);
     const title = text(step?.title) || h.step;
-    if (h.stuck) return `${title}: ${t('stuckHere')}`;
-    return h.label ? `${title}: ${h.label}` : `${title}: ${t('done')}`;
+    // "What colour is it? Red", but "Restart the router: Done".
+    return `${title}${/[?？؟!।.]$/.test(title) ? '' : ':'} ${h.stuck ? t('stuckHere') : h.label || t('done')}`;
   });
 }
 

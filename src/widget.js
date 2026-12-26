@@ -230,6 +230,7 @@ export function mount(host, options = {}) {
       ...(trail ? [trail] : []),
       ...(text(guide.note) ? [h('p', { class: 'note', lang }, text(guide.note))] : []));
 
+    view.className = moveFocus ? 'move' : '';
     if (moveFocus) {
       heading.focus();
       const top = box.getBoundingClientRect().top;

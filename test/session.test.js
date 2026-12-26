@@ -96,7 +96,7 @@ test('still stuck: the message lists what was tried', () => {
   assert.ok(s.stuck());
   assert.equal(s.current, 'help');
   const text = supportText(s, translator('en'));
-  assert.match(text, /1\. What does the internet light on the router show\?: Red or blinking/);
+  assert.match(text, /1\. What does the internet light on the router show\? Red or blinking/);
   assert.match(text, /2\. Restart the router: Still red or blinking/);
   assert.match(text, /3\. Check the internet cable: Got stuck here/);
   s.back(); assert.equal(s.current, 'cable');
