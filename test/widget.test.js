@@ -5,17 +5,17 @@ import { readFileSync } from 'node:fs';
 import axe from 'axe-core';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildPage } from '../src/page.js';
-import { sample, small } from './helpers.js';
+import { featureGuide, sample, small } from './helpers.js';
 
 const script = readFileSync('dist/guidetree.min.js', 'utf8');
 const tick = (ms = 0) => new Promise((r) => { setTimeout(r, ms); });
 
-function page({ html = '<main></main>', url = 'https://shop.example/help', storage = {}, files = {} } = {}) {
+function page({ html = '<main></main>', url = 'https://shop.example/help', storage = {}, files = {}, lang = 'en' } = {}) {
   const errors = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (e) => errors.push(e));
   virtualConsole.on('error', (e) => errors.push(e));
-  const dom = new JSDOM(`<!doctype html><html lang="en"><title>Shop</title><body>${html}</body></html>`, { url, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole });
+  const dom = new JSDOM(`<!doctype html><html lang="${lang}"><title>Shop</title><body>${html}</body></html>`, { url, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole });
   const { window } = dom;
   for (const [k, v] of Object.entries(storage)) window.localStorage.setItem(k, v);
   window.fetch = async (u) => {
@@ -280,4 +280,131 @@ test('resumeDays decides how long progress is kept', async () => {
   assert.equal((await later(29)).heading(), 'Restart the router');
   assert.notEqual((await later(31)).heading(), 'Restart the router');
   assert.equal((await later(31, { resumeDays: 60 })).heading(), 'Restart the router');
+});
+
+const submit = (p) => p.root.querySelector('form').dispatchEvent(new p.window.Event('submit', { cancelable: true }));
+const SECRET = 'ZX-4471-Q';
+
+test('text step: the answer reaches the support message but never the browser storage', async () => {
+  const p = await show(featureGuide());
+  p.press('A gift');
+  const input = () => p.root.querySelector('input');
+  assert.equal(p.root.querySelector('label.f').textContent, 'Order number');
+  assert.equal(input().getAttribute('dir'), 'auto');
+  submit(p);
+  const error = p.root.querySelector('[role=alert]');
+  assert.equal(error.textContent, 'Type an answer to go on.');
+  assert.equal(input().getAttribute('aria-invalid'), 'true');
+  assert.equal(input().getAttribute('aria-describedby'), error.id);
+  input().value = 'x'.repeat(13);
+  submit(p);
+  assert.equal(p.root.querySelector('[role=alert]').textContent, 'Use no more than 12 characters.');
+  input().value = SECRET;
+  submit(p);
+  assert.equal(p.heading(), 'What do you need?');
+  const stored = () => Object.keys(p.window.localStorage).map((k) => p.window.localStorage.getItem(k)).join();
+  assert.ok(stored().includes('"order"'), 'progress is saved');
+  assert.ok(!stored().includes(SECRET), 'the typed text is not');
+  assert.match(p.root.querySelector('.trail').textContent, new RegExp(SECRET));
+  p.press('Back');
+  assert.equal(input().value, SECRET, 'going back in the same visit still shows it');
+  submit(p);
+  p.press('Still stuck?');
+  assert.match(p.root.querySelector('textarea').value, new RegExp(`2\\. What is your order number\\? ${SECRET}`));
+  assert.ok(!stored().includes(SECRET));
+  assert.ok(!p.window.location.href.includes(SECRET));
+
+  const back = await show(featureGuide(), {}, { storage: { 'guidetree:feat': p.window.localStorage.getItem('guidetree:feat') } });
+  assert.equal(back.heading(), 'What is your order number?');
+  assert.match(back.root.querySelector('.notice').textContent, /was not saved on this device/);
+  assert.equal(back.root.querySelector('input').value, '');
+  assert.deepEqual([...p.errors, ...back.errors], []);
+});
+
+test('choose all that apply: ticked boxes decide what the checklist shows', async () => {
+  const p = await show(featureGuide((g) => { g.start = 'extras'; g.steps.extras.min = 1; }));
+  const boxes = () => [...p.root.querySelectorAll('[type=checkbox]')];
+  assert.equal(boxes().length, 3);
+  const group = p.root.querySelector('form [role=group]');
+  assert.equal(group.getAttribute('aria-labelledby'), p.root.querySelector('h2').id);
+  assert.match(p.root.querySelector(`#${group.getAttribute('aria-describedby').split(' ')[0]}`).textContent, /Choose all that apply/);
+  submit(p);
+  assert.equal(p.root.querySelector('[role=alert]').textContent, 'Choose at least 1.');
+  boxes()[1].click(); boxes()[0].click();
+  submit(p);
+  assert.equal(p.heading(), 'Bring these');
+  assert.deepEqual([...p.root.querySelectorAll('.item label')].map((l) => l.textContent), ['Form', 'Bag fee', 'Size chart']);
+  assert.match(p.root.querySelector('.trail').textContent, /A bag, A cap/);
+  p.press('Back');
+  assert.deepEqual(boxes().map((b) => b.checked), [true, true, false]);
+  boxes()[0].click();
+  submit(p);
+  assert.deepEqual([...p.root.querySelectorAll('.item label')].map((l) => l.textContent), ['Form', 'Size chart']);
+  const again = await show(featureGuide((g) => { g.start = 'extras'; g.steps.extras.min = 1; }), {}, { storage: { 'guidetree:feat': p.window.localStorage.getItem('guidetree:feat') } });
+  assert.equal(again.heading(), 'Bring these');
+  assert.equal(again.root.querySelectorAll('.item').length, 2);
+  assert.deepEqual(p.errors, []);
+});
+
+test('several languages: a button for each, and changing language keeps the place', async () => {
+  const p = await show(featureGuide());
+  const langs = () => [...p.root.querySelectorAll('.langs button')];
+  assert.deepEqual(langs().map((b) => [b.textContent, b.lang, b.getAttribute('aria-pressed')]), [['English', 'en', 'true'], ['Testish', 'eo', 'false']]);
+  assert.equal(p.root.querySelector('.langs').getAttribute('aria-label'), 'Language');
+  p.press('A gift');
+  p.root.querySelector('input').value = 'A1';
+  submit(p);
+  p.press('Testish');
+  assert.equal(p.heading(), 'NEED?');
+  assert.equal(p.root.querySelector('.name').textContent, 'JOIN');
+  assert.equal(p.root.querySelector('section').getAttribute('aria-label'), 'JOIN');
+  assert.deepEqual([...p.root.querySelectorAll('.trail b')].map((b) => b.textContent), ['GIFT', 'A1']);
+  assert.equal(langs()[1].getAttribute('aria-pressed'), 'true');
+  assert.equal(p.root.activeElement, langs()[1], 'the keyboard stays on the language button');
+  assert.equal(p.root.querySelector('section').lang, 'eo');
+  p.root.querySelectorAll('[type=checkbox]')[0].click();
+  submit(p);
+  assert.deepEqual([...p.root.querySelectorAll('.item label')].map((l) => l.textContent), ['FORM', 'FEE', 'CHART']);
+  p.press('English');
+  assert.equal(p.heading(), 'Bring these');
+  assert.equal(await show(sample('wifi')).then((w) => w.root.querySelector('.langs')), null, 'no buttons for a guide in one language');
+  assert.deepEqual(p.errors, []);
+});
+
+test('several languages: the page or the embed decides which one opens first', async () => {
+  assert.equal((await show(featureGuide(), {}, { lang: 'eo-AB' })).heading(), 'WHO?');
+  assert.equal((await show(featureGuide(), {}, { lang: 'fr' })).heading(), 'Who is it for?');
+  assert.equal((await show(featureGuide(), { language: 'eo' })).heading(), 'WHO?');
+  const p = await show(featureGuide(), { language: 'en' }, { lang: 'eo' });
+  assert.equal(p.heading(), 'Who is it for?', 'the embed wins over the page');
+  // Saved in one language, opened in the other.
+  p.press('Me');
+  const other = await show(featureGuide(), { language: 'eo' }, { storage: { 'guidetree:feat': p.window.localStorage.getItem('guidetree:feat') } });
+  assert.equal(other.heading(), 'ORDER NUMBER?');
+});
+
+test('right to left: the widget follows the language of its buttons, and the guide its own', async () => {
+  const arabicGuide = () => small((g) => { g.language = 'ar'; });
+  const p = page();
+  p.window.guidetree.addLanguage({ language: 'ar', name: 'Test', strings: { back: 'BACK' } });
+  const host = p.document.querySelector('main');
+  p.window.guidetree.mount(host, { guide: arabicGuide() });
+  await tick();
+  const box = host.shadowRoot.querySelector('section');
+  assert.equal(box.dir, 'rtl');
+  assert.equal(host.shadowRoot.querySelector('h2').getAttribute('dir'), null, 'same direction as the widget, so nothing to add');
+
+  // No interface text in that language: buttons stay English and left to right, the guide's words do not.
+  const plain = await show(arabicGuide());
+  assert.equal(plain.root.querySelector('section').dir, 'ltr');
+  assert.equal(plain.root.querySelector('h2').dir, 'rtl');
+  assert.equal(plain.root.querySelector('h2').lang, 'ar');
+  assert.equal(plain.root.querySelector('.opt span span').dir, 'rtl');
+  assert.equal(plain.root.querySelector('.foot button')?.dir || '', '');
+
+  // An English guide inside a right-to-left page keeps reading left to right.
+  const english = await show(small(), {}, { lang: 'ar' });
+  assert.equal(english.root.querySelector('section').dir, 'ltr');
+  const css = readFileSync('src/style.css', 'utf8');
+  assert.doesNotMatch(css.replace(/translateX\([^)]*\)/g, ''), /(margin|padding|border)-(left|right)|[^-](left|right):|text-align:(left|right)/, 'only logical properties, so the layout mirrors');
 });

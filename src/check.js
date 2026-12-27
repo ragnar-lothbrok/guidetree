@@ -3,9 +3,10 @@
 import { today as todayDay, toDay, toIso, isTimeZone } from './dates.js';
 import { DATE_KEYS, NUMBER_KEYS, decimalsOf, domain, gaps, rangeOf } from './ranges.js';
 import {
-  FINAL, KINDS, STEP_TYPES, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list,
-  optionsOf, phoneDigits, reachable, rulesOf, safeImage, safeLink, stepIds, text,
+  FINAL, KINDS, MAX_TEXT, STEP_TYPES, answersOf, choicesOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list,
+  phoneDigits, reachable, rulesOf, safeImage, safeLink, stepIds, text,
 } from './guide.js';
+import { TRANSLATION_FIELDS } from './translate.js';
 
 /** Every check, with its level. "error" fails the CLI; "warning" fails it only with --strict. */
 export const CHECKS = {
@@ -28,13 +29,17 @@ export const CHECKS = {
   'no-reason': 'warning',
   'missing-text': 'warning',
   'unknown-field': 'warning',
+  'bad-translation': 'error',
+  'missing-translation': 'warning',
 };
 
-export const GUIDE_FIELDS = ['guidetree', '$schema', 'id', 'title', 'intro', 'kind', 'language', 'timeZone', 'start', 'stuck', 'note', 'support', 'steps'];
+export const GUIDE_FIELDS = ['guidetree', '$schema', 'id', 'title', 'intro', 'kind', 'language', 'languageName', 'timeZone', 'start', 'stuck', 'note', 'support', 'steps', 'translations'];
 const COMMON = ['type', 'title', 'text', 'image', 'comment'];
 export const STEP_FIELDS = {
   question: [...COMMON, 'options'],
   instruction: [...COMMON, 'list', 'options', 'next'],
+  multiple: [...COMMON, 'options', 'min', 'next'],
+  text: [...COMMON, 'label', 'optional', 'maxLength', 'next'],
   date: [...COMMON, 'label', 'min', 'max', 'allowFuture', 'rules'],
   number: [...COMMON, 'label', 'unit', 'min', 'max', 'decimals', 'rules'],
   checklist: [...COMMON, 'items', 'links'],
@@ -45,6 +50,7 @@ export const SUPPORT_FIELDS = ['whatsapp', 'email', 'phone'];
 export const RULE_FIELDS = ['id', 'next', 'rule', 'reason', 'otherwise', 'comment'];
 export const FIELDS = {
   options: ['id', 'label', 'note', 'next', 'rule', 'reason', 'comment'],
+  choices: ['id', 'label', 'note', 'comment'],
   items: ['id', 'label', 'note', 'optional', 'link', 'showIf', 'comment'],
   links: ['label', 'url', 'comment'],
 };
@@ -176,6 +182,20 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
     if (step.type === 'instruction' && list(step.options).length && step.next !== undefined) {
       report('unknown-field', id, '"next" is ignored because this step has options.', 'next');
     }
+    if (step.type === 'multiple') {
+      const count = choicesOf(step).length;
+      if (!count) report('dead-end', id, 'This step has no boxes to tick. Add "options".', 'options');
+      if (choicesOf(step).some((o, i) => idOf(o, i).includes(','))) report('bad-format', id, 'The id of an option in this step must not contain a comma.', 'options');
+      if (step.min !== undefined && !(Number.isInteger(step.min) && step.min >= 0 && step.min <= Math.max(count, 0))) {
+        report('bad-format', id, `"min" must be a whole number from 0 to ${count}, the number of options.`, 'min');
+      }
+    }
+    if (step.type === 'text') {
+      if (step.maxLength !== undefined && !(Number.isInteger(step.maxLength) && step.maxLength >= 1 && step.maxLength <= MAX_TEXT)) {
+        report('bad-format', id, `"maxLength" must be a whole number from 1 to ${MAX_TEXT}.`, 'maxLength');
+      }
+      if (step.optional !== undefined && typeof step.optional !== 'boolean') report('bad-format', id, '"optional" must be true or false.', 'optional');
+    }
     checkParts(id, step);
     checkImage(id, step);
     if (isAnswered(step)) checkRules(id, step);
@@ -183,6 +203,7 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
   }
 
   checkPaths();
+  checkTranslations();
   return problems;
 
   function unknown(thing, allowed, step, prefix) {
@@ -198,7 +219,8 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
         const name = idOf(part, i);
         if (seen.has(name)) report('duplicate-name', id, `Two ${key} use the id "${name}".`, key);
         seen.add(name);
-        const allowed = key === 'rules' ? [...RULE_FIELDS, ...(step.type === 'number' ? NUMBER_KEYS : DATE_KEYS)] : FIELDS[key];
+        const allowed = key === 'rules' ? [...RULE_FIELDS, ...(step.type === 'number' ? NUMBER_KEYS : DATE_KEYS)]
+          : FIELDS[key === 'options' && step.type === 'multiple' ? 'choices' : key];
         unknown(part, allowed, id, `${key}.${name}.`);
         if (key !== 'rules' && !text(part.label).trim()) report('missing-text', id, `${key === 'items' ? 'Item' : 'Option'} "${name}" has no label.`, key);
         if (key === 'items') checkItem(id, part, name);
@@ -218,7 +240,7 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
     for (const c of conditionsOf(item)) {
       const from = getStep(guide, c.step);
       if (!from) { report('bad-condition', id, `Item "${name}" depends on step "${text(c.step)}", which does not exist.`, 'items'); continue; }
-      const known = [...optionsOf(from), ...rulesOf(from)].map(idOf);
+      const known = answersOf(from).map((a) => a.id);
       for (const want of Array.isArray(c.is) ? c.is : [c.is]) {
         if (!known.includes(text(want))) report('bad-condition', id, `Item "${name}" depends on the answer "${text(want)}" at "${c.step}", which does not exist.`, 'items');
       }
@@ -310,6 +332,75 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
     }
   }
 
+  /** Translations may only change words, and only words of steps and answers that exist. */
+  function checkTranslations() {
+    if (guide.languageName !== undefined && !text(guide.languageName).trim()) report('bad-translation', '', '"languageName" must be the name of the guide\'s own language, for example "English".', 'languageName');
+    if (guide.translations === undefined) return;
+    if (!isObject(guide.translations)) { report('bad-translation', '', '"translations" must be an object with one entry for each language.', 'translations'); return; }
+    const words = (x) => typeof x === 'string';
+    for (const [language, t] of Object.entries(guide.translations)) {
+      const at = `translations.${language}`;
+      const bad = (step, message, field = at) => report('bad-translation', step, `${language}: ${message}`, field);
+      if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(language)) { bad('', 'this is not a language code. Use one like "hi" or "pt-BR".'); continue; }
+      if (language === (text(guide.language) || 'en')) { bad('', 'this is the guide\'s own language, so the translation is never used.'); continue; }
+      if (!isObject(t)) { bad('', 'a translation must be an object.'); continue; }
+      unknown(t, TRANSLATION_FIELDS.guide, '', `${at}.`);
+      for (const key of ['name', 'title', 'intro', 'note']) if (t[key] !== undefined && !words(t[key])) bad('', `"${key}" must be text.`);
+      if (!text(t.name).trim()) report('missing-translation', '', `${language}: add "name", the name of the language as its readers write it. Without it the button shows "${language}".`, at);
+      if (t.steps !== undefined && !isObject(t.steps)) { bad('', '"steps" must be an object.'); continue; }
+      const steps = isObject(t.steps) ? t.steps : {};
+      for (const id of Object.keys(steps)) {
+        const step = getStep(guide, id);
+        const w = steps[id];
+        if (!step) { bad('', `step "${id}" does not exist in the guide.`); continue; }
+        if (!isObject(w)) { bad(id, 'the words of this step must be an object.'); continue; }
+        unknown(w, TRANSLATION_FIELDS.step, id, `${at}.steps.${id}.`);
+        for (const key of ['title', 'text', 'label', 'unit', 'imageAlt']) if (w[key] !== undefined && !words(w[key])) bad(id, `"${key}" must be text.`);
+        for (const key of ['list', 'links']) {
+          if (w[key] === undefined) continue;
+          const have = key === 'list' ? (Array.isArray(step.list) ? step.list.length : 0) : list(step.links).length;
+          if (!Array.isArray(w[key]) || !w[key].every(words)) bad(id, `"${key}" must be a list of text, in the same order as in the step.`);
+          else if (w[key].length > have) bad(id, `"${key}" has ${w[key].length} lines but the step has ${have}.`);
+        }
+        for (const group of ['options', 'rules', 'items']) {
+          if (w[group] === undefined) continue;
+          if (!isObject(w[group])) { bad(id, `"${group}" must be an object with one entry for each id.`); continue; }
+          const known = list(step[group]).map(idOf);
+          for (const [name, part] of Object.entries(w[group])) {
+            if (!known.includes(name)) { bad(id, `"${group}.${name}" does not exist in this step.`); continue; }
+            if (!isObject(part)) { bad(id, `"${group}.${name}" must be an object.`); continue; }
+            unknown(part, TRANSLATION_FIELDS[group], id, `${at}.steps.${id}.${group}.${name}.`);
+            for (const [key, value] of Object.entries(part)) if (TRANSLATION_FIELDS[group].includes(key) && !words(value)) bad(id, `"${group}.${name}.${key}" must be text.`);
+          }
+        }
+      }
+      // Words a customer would still see in the guide's own language.
+      const said = (x) => text(x).trim() !== '';
+      const missing = [];
+      if (said(guide.title) && !said(t.title)) missing.push('the guide title');
+      for (const id of ids) {
+        const step = getStep(guide, id);
+        if (!step || !STEP_TYPES.includes(step.type)) continue;
+        const w = isObject(steps[id]) ? steps[id] : {};
+        let gaps = 0;
+        for (const key of ['title', 'text', 'label', 'unit']) if (said(step[key]) && !said(w[key])) gaps++;
+        if (Array.isArray(step.list)) step.list.forEach((line, i) => { if (!said(Array.isArray(w.list) ? w.list[i] : '')) gaps++; });
+        list(step.links).forEach((link, i) => { if (said(link.label) && !said(Array.isArray(w.links) ? w.links[i] : '')) gaps++; });
+        if (isObject(step.image) && said(step.image.alt) && !said(w.imageAlt)) gaps++;
+        for (const group of ['options', 'rules', 'items']) {
+          list(step[group]).forEach((part, i) => {
+            const p = isObject(w[group]) && isObject(w[group][idOf(part, i)]) ? w[group][idOf(part, i)] : {};
+            for (const key of TRANSLATION_FIELDS[group]) if (said(part[key]) && !said(p[key])) gaps++;
+          });
+        }
+        if (gaps) missing.push(`${id} (${gaps})`);
+      }
+      if (missing.length) {
+        report('missing-translation', '', `${language}: some words have no translation and will show in the guide's own language: ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? `, and ${missing.length - 8} more steps` : ''}.`, at);
+      }
+    }
+  }
+
   function checkPaths() {
     const realExits = (step) => exits(step).filter((e) => !unused.has(e.part));
     const from = [guide.start, guide.stuck].filter((id) => getStep(guide, id));
@@ -325,6 +416,8 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
     }
   }
 }
+
+export { TRANSLATION_FIELDS };
 
 /** Every image used by a guide: [{ step, src }]. */
 export const imagesOf = (guide) => stepIds(guide)

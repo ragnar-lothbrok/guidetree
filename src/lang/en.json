@@ -49,6 +49,15 @@
     "loading": "Loading the guide…",
     "loadFailed": "The guide could not be loaded. Please try again later.",
     "tryAgain": "Try again",
-    "opensNewTab": "opens in a new tab"
+    "opensNewTab": "opens in a new tab",
+    "retype": "Welcome back. What you typed here was not saved on this device, so please enter it again.",
+    "textLabel": "Your answer",
+    "textNeeded": "Type an answer to go on.",
+    "textTooLong": "Use no more than {limit} characters.",
+    "notGiven": "Not given",
+    "pickMore": "Choose at least {limit}.",
+    "noneOfThese": "None of these",
+    "pickHint": "Choose all that apply.",
+    "language": "Language"
   }
 }

@@ -2,12 +2,13 @@
 
 import { Session, canStartAt } from './session.js';
 import {
-  getStep, idOf, isAnswered, isObject, list, optionsOf, phoneDigits, safeImage, safeLink, text,
+  choicesOf, directionOf, getStep, idOf, isAnswered, isObject, list, optionsOf, phoneDigits, safeImage, safeLink, text,
 } from './guide.js';
+import { languagesOf, localise, pickLanguage } from './translate.js';
 import { decimalsOf, domain } from './ranges.js';
 import { toIso } from './dates.js';
-import { translator } from './strings.js';
-import { checklistText, mailLink, pathLines, supportText, whatsAppLink } from './summary.js';
+import { hasLanguage, translator } from './strings.js';
+import { answerLabel, checklistText, mailLink, pathLines, supportText, whatsAppLink } from './summary.js';
 import { h } from './dom.js';
 import css from './style.css';
 
@@ -84,7 +85,9 @@ export function mount(host, options = {}) {
   box.append(view, live);
   root.append(box);
 
-  let guide;
+  let raw; // the guide as it was given, with every language in it
+  let guide; // the same guide in the language being shown
+  let chosen = ''; // a language picked in the widget; kept only until the page is closed
   let session;
   let t = translator(options.language);
   let base = options.base || document.baseURI;
@@ -95,9 +98,11 @@ export function mount(host, options = {}) {
   const key = () => `guidetree:${text(guide.id)}`;
   const saving = () => options.resume !== false && !!text(guide.id);
   const save = () => { if (saving()) store('set', key(), session.save()); };
+  /** Set on the guide's own words when the interface around them is in another language. */
   const contentLang = () => {
     const l = text(guide.language) || 'en';
-    return l === (options.language || l) ? undefined : l;
+    const same = l === (chosen || options.language || l);
+    return same && directionOf(l) === box.dir ? undefined : l;
   };
 
   function say(message) {
@@ -109,25 +114,29 @@ export function mount(host, options = {}) {
     host.dispatchEvent(new CustomEvent(`guidetree:${name}`, { bubbles: true, detail }));
   }
 
+  /** Picks the words of the guide, then the words of the buttons around them. */
   function setLanguage() {
-    const language = options.language || text(guide?.language) || document.documentElement.lang || 'en';
+    if (raw) guide = localise(raw, pickLanguage(raw, [chosen, options.language, document.documentElement.lang]));
+    const language = chosen || options.language || text(guide?.language) || document.documentElement.lang || 'en';
     t = translator(language);
     box.lang = language;
+    // Without interface text in that language the buttons are in English, so they stay left to right.
+    box.dir = hasLanguage(language) ? directionOf(language) : 'ltr';
     return language;
   }
 
-  const sessionOptions = () => ({ now: options.now, language: setLanguage(), resumeDays: options.resumeDays });
+  const sessionOptions = () => ({ now: options.now, language: setLanguage(), resumeDays: options.resumeDays, plain: raw });
 
-  function begin(raw, address) {
+  function begin(given, address) {
     if (gone) return;
-    if (!isObject(raw) || !getStep(raw, raw.start)) { fail(); return; }
-    guide = raw;
+    if (!isObject(given) || !getStep(given, given.start)) { fail(); return; }
+    raw = given;
     if (address) base = address;
-    box.setAttribute('aria-label', text(guide.title));
     const opts = sessionOptions();
+    box.setAttribute('aria-label', text(guide.title));
     const { session: resumed, status } = Session.resume(guide, saving() ? store('get', key()) : null, opts);
     session = resumed;
-    notice = status === 'same' ? t('resumed') : status === 'changed' ? t('changed') : '';
+    notice = status === 'same' ? t('resumed') : status === 'changed' ? t('changed') : status === 'retype' ? t('retype') : '';
     const linked = options.links !== false && readLink(text(guide.id));
     if (linked) openLink(linked);
     draw(false);
@@ -203,6 +212,7 @@ export function mount(host, options = {}) {
       && !(isEnd && step.outcome === 'good');
 
     const main = h('div', { class: 'main' },
+      drawLanguages(),
       notice && h('p', { class: 'notice' }, notice),
       isEnd ? h('div', { class: 'res' }, icon(step.outcome), h('div', {}, head)) : head,
       h('div', { class: 'body', lang }, paragraphs(step.text)),
@@ -215,7 +225,7 @@ export function mount(host, options = {}) {
         const title = text(getStep(guide, x.step)?.title) || x.step;
         return h('li', {},
           h('button', { type: 'button', lang, 'aria-label': t('goBackTo', { title }), onclick: () => { session.goBackTo(i); moved(); } }, title),
-          h('b', { lang: x.stuck ? undefined : lang }, x.stuck ? t('stuckHere') : x.label || t('done')));
+          h('b', { lang: x.stuck || x.typed || !x.label ? undefined : lang, dir: x.typed ? 'auto' : undefined }, answerLabel(x, t)));
       })));
 
     view.replaceChildren(
@@ -230,12 +240,37 @@ export function mount(host, options = {}) {
       ...(trail ? [trail] : []),
       ...(text(guide.note) ? [h('p', { class: 'note', lang }, text(guide.note))] : []));
 
+    for (const el of view.querySelectorAll('[lang]')) {
+      if (directionOf(el.lang) !== box.dir) el.dir = directionOf(el.lang);
+    }
     view.className = moveFocus ? 'move' : '';
     if (moveFocus) {
       heading.focus();
       const top = box.getBoundingClientRect().top;
       if (top < 0) box.scrollIntoView?.({ block: 'start' });
     }
+  }
+
+  /** Buttons to read the guide in another of its languages. The walk so far is kept. */
+  function drawLanguages() {
+    const all = languagesOf(raw);
+    if (all.length < 2) return false;
+    const now = text(guide.language) || 'en';
+    return h('div', { class: 'langs', role: 'group', 'aria-label': t('language') }, all.map(({ language, name }) =>
+      h('button', {
+        type: 'button', lang: language, 'aria-pressed': String(language === now),
+        onclick: () => {
+          if (language === now) return;
+          chosen = language;
+          const old = session;
+          const opts = sessionOptions();
+          session = Session.carryOver(guide, old, opts);
+          box.setAttribute('aria-label', text(guide.title));
+          notice = '';
+          draw(false);
+          view.querySelector('.langs [aria-pressed=true]')?.focus();
+        },
+      }, name)));
   }
 
   function resolveImage(src) {
@@ -246,7 +281,8 @@ export function mount(host, options = {}) {
     if (step.type === 'checklist') return drawChecklist(step, lang);
     if (step.type === 'support') return drawSupport(step, lang);
     if (step.type === 'end') return drawEnd(step, lang);
-    if (isAnswered(step)) return drawInput(step, error, lang);
+    if (isAnswered(step) || step.type === 'text') return drawInput(step, error, lang);
+    if (step.type === 'multiple') return drawMultiple(step, error, lang);
     const lines = Array.isArray(step.list) ? step.list.map(text).filter(Boolean) : [];
     const showError = (message) => { error.textContent = message; };
     const options_ = optionsOf(step);
@@ -267,11 +303,13 @@ export function mount(host, options = {}) {
 
   function drawInput(step, error, lang) {
     const isDate = step.type === 'date';
-    const [lo, hi] = domain(step, session.today);
+    const isText = step.type === 'text';
+    const [lo, hi] = isText ? [0, 0] : domain(step, session.today);
     const input = h('input', {
-      class: 'in', id: `${uid}i`, autocomplete: 'off', 'aria-describedby': `${uid}e`,
+      class: `in${isText ? ' wide' : ''}`, id: `${uid}i`, autocomplete: 'off', 'aria-describedby': `${uid}e`,
       type: isDate ? 'date' : 'text',
-      inputmode: isDate ? undefined : lo < 0 ? undefined : decimalsOf(step) ? 'decimal' : 'numeric',
+      dir: isText ? 'auto' : undefined, spellcheck: isText ? 'false' : undefined, autocapitalize: isText ? 'off' : undefined,
+      inputmode: isDate || isText ? undefined : lo < 0 ? undefined : decimalsOf(step) ? 'decimal' : 'numeric',
       min: isDate ? toIso(lo) : undefined,
       max: isDate && Number.isFinite(hi) ? toIso(hi) : undefined,
     });
@@ -287,8 +325,35 @@ export function mount(host, options = {}) {
     };
     return h('form', { novalidate: true, onsubmit: submit },
       h('label', { class: 'f', for: `${uid}i`, lang: text(step.label) ? lang : undefined },
-        text(step.label) || (isDate ? t('dateLabel') : text(step.unit) || t('numberLabel'))),
+        text(step.label) || (isText ? t('textLabel') : isDate ? t('dateLabel') : text(step.unit) || t('numberLabel')),
+        isText && step.optional === true && ` (${t('optional')})`),
       h('div', { class: 'row' }, input, h('button', { class: 'go', type: 'submit' }, t('continue'))),
+      error);
+  }
+
+  /** "Choose all that apply": boxes to tick and one button to go on. */
+  function drawMultiple(step, error, lang) {
+    const before = new Set(session.lastAnswer ? session.lastAnswer.split(',') : []);
+    const boxes = choicesOf(step).map((o, i) => {
+      const tick = h('input', { type: 'checkbox', value: idOf(o, i) });
+      tick.checked = before.has(tick.value);
+      return [tick, o];
+    });
+    const submit = (event) => {
+      event.preventDefault();
+      error.textContent = '';
+      choose(boxes.filter(([tick]) => tick.checked).map(([tick]) => tick.value).join(','), (message) => {
+        error.textContent = message;
+        boxes[0]?.[0].focus();
+      });
+    };
+    return h('form', { novalidate: true, onsubmit: submit },
+      h('p', { class: 'hint', id: `${uid}p` }, t('pickHint')),
+      h('div', { role: 'group', 'aria-labelledby': `${uid}h`, 'aria-describedby': `${uid}p ${uid}e` },
+        h('ul', { class: 'items', role: 'list' }, boxes.map(([tick, o]) =>
+          h('li', { class: 'item' }, h('label', {}, tick,
+            h('span', {}, h('span', { lang }, text(o.label)), text(o.note) && h('small', { lang }, text(o.note)))))))),
+      h('div', { class: 'acts' }, h('button', { class: 'go', type: 'submit' }, t('continue'))),
       error);
   }
 
@@ -412,6 +477,7 @@ export function mount(host, options = {}) {
     document.body.append(frame);
     const doc = frame.contentDocument;
     doc.documentElement.lang = box.lang;
+    doc.documentElement.dir = box.dir;
     doc.title = text(guide.title);
     const pre = doc.createElement('div');
     pre.style.cssText = 'font:16px/1.7 system-ui,sans-serif;white-space:pre-wrap;color:#000';
@@ -432,9 +498,10 @@ export function mount(host, options = {}) {
     update(next) {
       if (!session || !getStep(next, next?.start)) { options.guide = next; begin(next); return; }
       const old = session;
-      guide = next;
+      raw = next;
+      const opts = sessionOptions();
       box.setAttribute('aria-label', text(guide.title));
-      session = Session.carryOver(guide, old, sessionOptions());
+      session = Session.carryOver(guide, old, opts);
       draw(false);
     },
     /** Shows one step directly. Meant for previews: it skips the safety check that links go through. */

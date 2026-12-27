@@ -16,7 +16,7 @@
 <nav aria-label="Site"><a href="../">Demo</a><a href="../editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
 </header>
 <div class="doc">
-<nav class="tabs" aria-label="Docs"><a href="index.html" aria-current="page">Overview</a><a href="guide-format.html">Guide format</a><a href="embedding.html">Embedding and JavaScript</a><a href="checks.html">Command line and checks</a></nav>
+<nav class="tabs" aria-label="Docs"><a href="index.html" aria-current="page">Overview</a><a href="guide-format.html">Guide format</a><a href="embedding.html">Embedding and JavaScript</a><a href="markdown.html">Markdown outline</a><a href="checks.html">Command line and checks</a></nav>
 <main id="main">
 
 <div class="two">
@@ -44,9 +44,9 @@
 
 <h2>What it can do</h2>
 <ul class="cards">
-<li><b>For the customer</b>Go back, start again, carry on later, copy a link to a step, see why a result was given, tick, print or share a checklist, and send support a summary of what was tried. All of it works from the keyboard and with a screen reader.</li>
-<li><b>For the guide writer</b>A visual editor with a tree, a live preview and undo. A checker that finds dead ends, loops, gaps in date or number rules and missing images. Date rules that count calendar days in a set time zone.</li>
-<li><b>For the website</b>One script tag, 35.3 KB minified, no dependencies. Styles stay inside a shadow root. English and Hindi interface text. No tracking, and no requests apart from the guide and its images.</li>
+<li><b>For the customer</b>Go back, start again, carry on later, copy a link to a step, see why a result was given, tick, print or share a checklist, and send support a summary of what was tried, with a model or order number typed once. Read the guide in another language without losing the place. All of it works from the keyboard and with a screen reader.</li>
+<li><b>For the guide writer</b>A visual editor with a tree, a live preview and undo, or a plain <a href="markdown.html">Markdown outline</a>. Questions with one answer, tick boxes, dates, numbers and typed text. One file can hold several languages. A checker that finds dead ends, loops, gaps in date or number rules and missing images. Date rules that count calendar days in a set time zone.</li>
+<li><b>For the website</b>One script tag, 41.8 KB minified, no dependencies. Styles stay inside a shadow root. English and Hindi interface text, and a right-to-left layout for languages that need it. No tracking, and no requests apart from the guide and its images.</li>
 </ul>
 
 <h2>How the parts fit</h2>
@@ -72,6 +72,7 @@
 <li>An eligibility result is worked out from what the customer typed. It is not looked up in an order system, so confirm it before you act on it.</li>
 <li>The sample companies, the club, the phone number and the policies are invented.</li>
 <li>The Hindi interface text is a first draft that still needs a native speaker's review.</li>
+<li>No sample is translated into a second language inside one file, and there is no right-to-left language file. Both features are tested with made-up words, not with real text in those languages.</li>
 </ul>
 
 <h2>Limits</h2>
@@ -83,7 +84,7 @@
 </ul>
 
 </main>
-<footer>guidetree is open source under the MIT licence. These pages describe version 0.1.1. The companies, the club and the contact details in the examples are made up.</footer>
+<footer>guidetree is open source under the MIT licence. These pages describe version 0.2.0. The companies, the club and the contact details in the examples are made up.</footer>
 </div>
 </body>
 </html>

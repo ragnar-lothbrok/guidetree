@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path';
 import { CHECKS, FIELDS, GUIDE_FIELDS, RULE_FIELDS, STEP_FIELDS, SUPPORT_FIELDS, checkGuide } from '../src/check.js';
 import { DATE_KEYS, NUMBER_KEYS } from '../src/ranges.js';
 import { KINDS, STEP_TYPES } from '../src/guide.js';
+import { TRANSLATION_FIELDS } from '../src/translate.js';
+import { fromMarkdown } from '../src/markdown.js';
 
 const read = (file) => readFileSync(file, 'utf8');
 const pages = readdirSync('docs').filter((f) => f.endsWith('.html'));
@@ -17,7 +19,8 @@ const pkg = JSON.parse(read('package.json'));
 
 test('the guide format page lists every field the checker accepts', () => {
   const names = [...GUIDE_FIELDS, ...SUPPORT_FIELDS, ...KINDS, ...STEP_TYPES, ...Object.values(STEP_FIELDS).flat(),
-    ...RULE_FIELDS, ...Object.values(FIELDS).flat(), ...DATE_KEYS, ...NUMBER_KEYS, 'src', 'alt', 'step', 'is', 'good', 'bad', 'info'];
+    ...RULE_FIELDS, ...Object.values(FIELDS).flat(), ...DATE_KEYS, ...NUMBER_KEYS, 'src', 'alt', 'step', 'is', 'good', 'bad', 'info',
+    ...Object.values(TRANSLATION_FIELDS).flat()];
   assert.deepEqual(missing('docs/guide-format.html', names), []);
 });
 
@@ -60,8 +63,40 @@ test('every example guide in the docs passes the checker', () => {
   assert.ok(found >= 1);
 });
 
+test('the Markdown page shows the real sample, and every line it teaches can be read', () => {
+  const html = read('docs/markdown.html');
+  const blocks = [...html.matchAll(/<pre[^>]*><code>([^<]*)<\/code><\/pre>/g)].map((m) => unescape(m[1]));
+  const outline = blocks.find((b) => b.startsWith('# '));
+  assert.equal(outline, read('samples/printer.md').trim(), 'the example is samples/printer.md');
+  const { guide, problems } = fromMarkdown(outline);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(checkGuide(guide), []);
+  // Every setting, limit and indented line that the page shows in code style must be understood.
+  const shown = [...codes('docs/markdown.html')];
+  const settings = shown.filter((s) => /^[a-z ]+: \S/.test(s) && !s.startsWith('only if') && !/^(id|note|rule|reason|link): /.test(s));
+  const top = shown.filter((s) => /^(id|kind|language|language name|time zone|start|stuck|intro|note|whatsapp|email|phone): /.test(s));
+  assert.ok(top.length >= 12 && settings.length >= 20, JSON.stringify(settings));
+  const made = fromMarkdown(`# T\n${top.join('\n')}\n## a: A\n`);
+  assert.deepEqual(made.problems, []);
+  for (const key of ['id', 'kind', 'language', 'languageName', 'timeZone', 'start', 'stuck', 'intro', 'note']) assert.equal(typeof made.guide[key], 'string', key);
+  assert.deepEqual(Object.keys(made.guide.support).sort(), ['email', 'phone', 'whatsapp']);
+  const numbers = ['at least 5', 'at most 5', 'more than 5', 'less than 5', '1 to 5', 'otherwise'];
+  const dates = ['within 30 days', 'older than 2 years', 'on or after 2026-01-31', 'on or before 2026-01-31', 'in the future', 'otherwise'];
+  for (const limit of [...numbers, ...dates]) assert.ok(shown.includes(limit), `the page shows "${limit}"`);
+  const rules = (type, limits) => fromMarkdown(`# T\n## a: A\ntype: ${type}\n${limits.map((l) => `- ${l} -> a`).join('\n')}\n`);
+  assert.deepEqual(rules('number', numbers).problems, []);
+  assert.deepEqual(rules('date', dates).problems, []);
+  assert.equal(rules('date', numbers).problems.length, 5, 'and limits of the wrong kind are refused');
+  const step = fromMarkdown('# T\n## a: A\ntype: text\nnext: b\nlabel: Model number\nmax length: 20\noptional: yes\ncomment: c\n## b: B\ntype: number\nunit: sheets\ndecimals: 2\nmin: 0\nmax: 500\n- otherwise -> c\n## c: C\ntype: date\nallow future: yes\n- otherwise -> d\n## d: D\noutcome: good\n- [ ] Item (optional)\n  only if: a is x\n  link: https://shop.example/f\n  note: n\n  id: i\n');
+  assert.deepEqual(step.problems, []);
+  assert.deepEqual(step.guide.steps.a, { type: 'text', title: 'A', next: 'b', label: 'Model number', maxLength: 20, optional: true, comment: 'c' });
+  assert.deepEqual(step.guide.steps.b, { type: 'number', title: 'B', unit: 'sheets', decimals: 2, min: 0, max: 500, rules: [{ id: 'rule-1', otherwise: true, next: 'c' }] });
+  assert.equal(step.guide.steps.c.allowFuture, true);
+  assert.deepEqual(step.guide.steps.d.items, [{ id: 'i', label: 'Item', optional: true, showIf: { step: 'a', is: ['x'] }, link: 'https://shop.example/f', note: 'n' }]);
+});
+
 test('docs pages load nothing from outside, link only to files that exist, and name this version', () => {
-  assert.deepEqual(pages.sort(), ['checks.html', 'embedding.html', 'guide-format.html', 'index.html']);
+  assert.deepEqual(pages.sort(), ['checks.html', 'embedding.html', 'guide-format.html', 'index.html', 'markdown.html']);
   for (const file of pages) {
     const html = read(join('docs', file));
     for (const [, tag, address] of html.matchAll(/<(script|link|img|iframe)\b[^>]*?(?:src|href)="([^"]+)"/g)) {

@@ -6,12 +6,19 @@ import { fillIn } from './strings.js';
 const MAX = 1500; // keeps WhatsApp and mail links to a length that apps accept
 
 /** What the customer did, one numbered line per step. */
+/** The words shown for one answer in the list of answers so far. */
+export function answerLabel(entry, t) {
+  if (entry.stuck) return t('stuckHere');
+  if (entry.label) return entry.label;
+  return t(entry.typed ? 'notGiven' : entry.picked ? 'noneOfThese' : 'done');
+}
+
 export function pathLines(session, t) {
   return session.history.map((h) => {
     const step = getStep(session.guide, h.step);
     const title = text(step?.title) || h.step;
     // "What colour is it? Red", but "Restart the router: Done".
-    return `${title}${/[?？؟!।.]$/.test(title) ? '' : ':'} ${h.stuck ? t('stuckHere') : h.label || t('done')}`;
+    return `${title}${/[?？؟!।.]$/.test(title) ? '' : ':'} ${answerLabel(h, t)}`;
   });
 }
 

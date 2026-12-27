@@ -3,3 +3,5 @@ export { checkGuide, checkImages, CHECKS } from './check.js';
 export { parseGuide } from './json.js';
 export { addLanguage, languageNames, translator } from './strings.js';
 export { supportText, checklistText } from './summary.js';
+export { fromMarkdown } from './markdown.js';
+export { languagesOf, localise, pickLanguage } from './translate.js';

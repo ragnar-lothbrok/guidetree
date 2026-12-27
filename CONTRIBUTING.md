@@ -39,11 +39,12 @@ npm run check -- --strict
 | `test/dates.test.js` | Calendar days, time zones, clock changes and leap days |
 | `test/session.test.js` | Branching, number rules, back and restart, resume after a guide has changed, links to steps, support messages |
 | `test/check.test.js` | Every checker rule, and the command line tool |
+| `test/features.test.js` | Typed answers, "choose all that apply", translations, text direction and the Markdown outline |
 | `test/widget.test.js` | The built widget in a simulated page: focus, saved progress, script injection, languages, events |
 | `test/editor.test.js` | The built editor in a simulated page |
 | `test/package.test.js` | Packs and installs the package, then tries every documented import and command; also checks the README example |
 | `test/docs.test.js` | Fails when the docs pages and the code disagree about fields, checks, options or events |
-| `test/chrome.test.js` | Accessibility checks with colour contrast, in Chrome |
+| `test/chrome.test.js` | Accessibility checks with colour contrast, and the right-to-left layout, in Chrome |
 
 `npm run check -- --strict` runs the checker on the sample guides.
 
@@ -52,6 +53,7 @@ There is no separate lint or type check step. CI runs the build, confirms that `
 ## Where things are
 
 - `src/dates.js`, `src/ranges.js`, `src/session.js`, `src/check.js`: the rules, the session and the checker. They never touch the page, so they can be tested without a browser.
+- `src/translate.js`: several languages in one guide. `src/markdown.js`: the Markdown outline.
 - `src/widget.js` and `src/style.css`: the widget. `src/embed.js` is the script tag build.
 - `src/lang/`: interface text. `editor/`: the editor. `bin/guidetree.js`: the command line tool.
 - `samples/`: invented guides. `docs/`: documentation pages. `dist/`: built files, committed.
@@ -65,6 +67,9 @@ There is no separate lint or type check step. CI runs the build, confirms that `
 - Every piece of interface text goes in `src/lang/en.json` and `src/lang/hi.json` with the same placeholders. A test checks this.
 - A new checker rule needs an entry in `CHECKS`, a test that triggers it, and a row in `docs/checks.html`. Tests fail if either is missing.
 - A new guide field, option or event needs a line in the docs. `test/docs.test.js` fails otherwise.
+- Use logical CSS properties (`margin-inline-start`, not `margin-left`), so that the layout turns around for right-to-left languages. A test checks this.
+- What a customer types at a `text` step must never be written to storage, an address or an event. A test checks the storage.
+- `samples/printer.json` is made from `samples/printer.md`. Change the outline and run `node bin/guidetree.js convert samples/printer.md samples/printer.json`.
 - Write messages and docs in short, plain sentences. Say what to do, not only what is wrong.
 - Commit messages: one short line that says what changed, starting with a verb, for example "Add a checker rule for empty checklists". Commit the rebuilt `dist/` in the same commit as the source change.
 

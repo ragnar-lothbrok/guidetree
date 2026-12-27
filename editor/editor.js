@@ -1,18 +1,21 @@
 import { mount } from '../src/widget.js';
 import { checkGuide, checkImages, imagesOf } from '../src/check.js';
 import { parseGuide } from '../src/json.js';
+import { fromMarkdown } from '../src/markdown.js';
+import { languagesOf } from '../src/translate.js';
 import { buildPage } from '../src/page.js';
 import { h } from '../src/dom.js';
 import { languageNames } from '../src/strings.js';
 import {
-  FINAL, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, optionsOf, reachable, rulesOf, stepIds, text,
+  FINAL, answersOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, optionsOf, reachable, stepIds, text,
 } from '../src/guide.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'guidetree-editor';
-const SAMPLES = ['wifi', 'warranty', 'club', 'wifi.hi'];
+const SAMPLES = ['wifi', 'warranty', 'club', 'printer', 'wifi.hi'];
 const TYPES = {
-  question: 'Question', instruction: 'Instruction', date: 'Date check', number: 'Number check',
+  question: 'Question', instruction: 'Instruction', multiple: 'Choose all that apply', text: 'Typed answer',
+  date: 'Date check', number: 'Number check',
   checklist: 'Checklist', support: 'Message to support', end: 'Result',
 };
 const LIMITS = {
@@ -127,7 +130,7 @@ function drawTree() {
     return h('button', {
       type: 'button', class: `node${id === here ? ' here' : ''}`, 'aria-current': id === selected && 'true', onclick: () => select(id),
     },
-    h('i', { class: s.type === 'question' || isAnswered(s) ? 'q' : FINAL.includes(s.type) ? 'f' : '', 'aria-hidden': 'true' }),
+    h('i', { class: ['question', 'multiple', 'text'].includes(s.type) || isAnswered(s) ? 'q' : FINAL.includes(s.type) ? 'f' : '', 'aria-hidden': 'true' }),
     h('span', {}, text(s.title) || id, h('small', {}, TYPES[s.type] || text(s.type))),
     errors > 0 && h('em', {}, `${errors} to fix`));
   }
@@ -284,6 +287,11 @@ function renameStep(from, to) {
     for (const part of [...list(s.options), ...list(s.rules)]) if (part.next === from) part.next = to;
     for (const item of list(s.items)) for (const c of conditionsOf(item)) if (c.step === from) c.step = to;
   }
+  for (const words of Object.values(isObject(guide.translations) ? guide.translations : {})) {
+    if (isObject(words?.steps) && Object.hasOwn(words.steps, from)) {
+      words.steps = Object.fromEntries(Object.entries(words.steps).map(([k, v]) => [k === from ? to : k, v]));
+    }
+  }
   selected = to;
   if (here === from) here = to;
 }
@@ -318,6 +326,8 @@ const why = (part) => {
 const idField = (part, what) => h('details', {}, h('summary', {}, 'ID'),
   textField(part, 'id', `ID of this ${what}`, { hint: 'Saved progress and checklist conditions use it. Changing it later sends returning customers back to this step.' }));
 
+const choiceFields = (part) => [textField(part, 'label', 'Box to tick'), textField(part, 'note', 'Small print (optional)'), idField(part, 'box')];
+
 function optionFields(part) {
   return [textField(part, 'label', 'Answer'), nextField(part), textField(part, 'note', 'Small print (optional)'), why(part), idField(part, 'answer')];
 }
@@ -348,12 +358,12 @@ function ruleFields(type) {
 
 function itemFields(id) {
   return (item) => {
-    const before = stepIds(guide).filter((x) => x !== id && [...optionsOf(getStep(guide, x) || {}), ...rulesOf(getStep(guide, x) || {})].length && reachable(guide, [x]).has(id));
+    const before = stepIds(guide).filter((x) => x !== id && answersOf(getStep(guide, x) || {}).length && reachable(guide, [x]).has(id));
     const conditions = conditionsOf(item);
     const c = conditions[0];
     const from = c && getStep(guide, c.step);
     const wanted = c ? (Array.isArray(c.is) ? c.is : [c.is]).map(text) : [];
-    const answers = from ? [...optionsOf(from), ...rulesOf(from)].map((o, i) => [idOf(o, i), text(o.label) || wayName({ where: 'rules', part: o }, from)]) : [];
+    const answers = from ? answersOf(from).map(({ id: aid, part }) => [aid, text(part.label) || wayName({ where: 'rules', part }, from)]) : [];
     return [
       textField(item, 'label', 'Item'), textField(item, 'note', 'Small print (optional)'),
       textField(item, 'link', 'Link (optional)', { type: 'url' }), tickField(item, 'optional', 'Optional item'),
@@ -432,6 +442,7 @@ function guideForm() {
     h('h3', {}, 'Contact details for support messages'),
     contact('whatsapp', 'WhatsApp number', 'With the country code, for example 910000000000'), contact('email', 'Email'), contact('phone', 'Phone'),
     textField(guide, 'id', 'Guide ID', { hint: 'Letters, numbers, - and _. Changing it forgets the saved progress of your customers.' }),
+    languagesOf(guide).length > 1 && h('p', { class: 'hint field' }, `This guide also has its words in: ${languagesOf(guide).slice(1).map((l) => l.name).join(', ')}. The preview has a button for each language. To change translated words, use Edit JSON.`),
   ];
 }
 
@@ -440,9 +451,10 @@ function stepForm(s) {
   const setType = (type) => change(() => {
     const ways = exits(s).map((e) => e.next).filter(Boolean);
     s.type = type;
-    for (const key of ['options', 'rules', 'items', 'next', 'outcome', 'unit', 'label', 'list', 'min', 'max', 'decimals', 'allowFuture']) delete s[key];
+    for (const key of ['options', 'rules', 'items', 'next', 'outcome', 'unit', 'label', 'list', 'min', 'max', 'decimals', 'allowFuture', 'optional', 'maxLength']) delete s[key];
     if (type === 'question') s.options = (ways.length ? ways : ['', '']).map((next, i) => ({ id: `answer-${i + 1}`, label: `Answer ${i + 1}`, next }));
-    if (type === 'instruction') s.next = ways[0] || '';
+    if (type === 'instruction' || type === 'text') s.next = ways[0] || '';
+    if (type === 'multiple') { s.options = [{ id: 'box-1', label: 'First thing' }, { id: 'box-2', label: 'Second thing' }]; s.next = ways[0] || ''; }
     if (type === 'date') s.rules = [{ id: 'rule-1', withinDays: 365, next: ways[0] || '' }, { id: 'rule-2', otherwise: true, next: ways[1] || ways[0] || '' }];
     if (type === 'number') s.rules = [{ id: 'rule-1', max: 10, next: ways[0] || '' }, { id: 'rule-2', otherwise: true, next: ways[1] || ways[0] || '' }];
     if (type === 'checklist') s.items = [{ id: 'item-1', label: 'First item' }];
@@ -450,7 +462,7 @@ function stepForm(s) {
   });
   const form = [
     selectField(text(s.type), 'Type', Object.entries(TYPES), setType, 'Changing the type clears the answers and rules of this step. Undo brings them back.'),
-    textField(s, 'title', s.type === 'question' ? 'Question' : 'Title'),
+    textField(s, 'title', ['question', 'multiple', 'text'].includes(s.type) ? 'Question' : 'Title'),
     textField(s, 'text', 'Text (optional)', { long: true, hint: 'Leave an empty line between paragraphs.' }),
   ];
   if (s.type === 'instruction') {
@@ -465,6 +477,19 @@ function stepForm(s) {
     form.push(nextField(s, 'Continue goes to'), h('div', { class: 'field' }, h('button', {
       type: 'button', onclick: () => change(() => { s.options = [{ id: 'fixed', label: 'That worked', next: '' }, { id: 'same', label: 'No change', next: text(s.next) }]; delete s.next; }),
     }, 'Ask if it worked instead')));
+  }
+  if (s.type === 'multiple') {
+    form.push(h('h3', {}, 'Boxes to tick'), h('p', { class: 'hint field' }, 'The customer can tick any number of these. Checklist items can depend on them.'),
+      parts(s, 'options', 'Box', choiceFields, (all) => ({ id: newId('box')(all), label: '' })),
+      textField(s, 'min', 'Least number to tick (optional)', { type: 'number', hint: 'Leave empty to let the customer go on with none ticked.' }),
+      nextField(s, 'Continue goes to'));
+  }
+  if (s.type === 'text') {
+    form.push(textField(s, 'label', 'Label above the box (optional)', { placeholder: 'Model number' }),
+      textField(s, 'maxLength', 'Longest answer, in characters (optional)', { type: 'number', hint: 'From 1 to 200. If empty, 60.' }),
+      tickField(s, 'optional', 'The customer may leave it empty'),
+      h('p', { class: 'hint field' }, 'The typed answer goes into the message for support. It is not saved in the customer’s browser, so do not ask for anything you would not want in a message, such as a password.'),
+      nextField(s, 'Continue goes to'));
   }
   if (isAnswered(s)) {
     form.push(textField(s, 'label', 'Label next to the box (optional)'));
@@ -526,9 +551,15 @@ async function openSample(name) {
   } catch { say('The sample could not be loaded.'); return false; }
 }
 
-function openText(source, nextBase) {
+function openText(source, nextBase, name = '') {
   let parsed;
-  try { parsed = parseGuide(source); } catch (error) { return `This is not valid JSON: ${error.message}`; }
+  if (/\.(md|markdown)$/i.test(name)) {
+    const { guide: made, problems: lines } = fromMarkdown(source);
+    if (lines.length) return `Line ${lines[0].line}: ${lines[0].message}${lines.length > 1 ? ` (and ${lines.length - 1} more)` : ''}`;
+    parsed = { guide: made, repeated: [] };
+  } else {
+    try { parsed = parseGuide(source); } catch (error) { return `This is not valid JSON: ${error.message}`; }
+  }
   if (!isObject(parsed.guide) || !isObject(parsed.guide.steps)) return 'A guide must be an object with "steps".';
   open(parsed.guide, nextBase, parsed.repeated);
   return '';
@@ -558,7 +589,7 @@ $('file').addEventListener('change', async () => {
   const f = $('file').files[0];
   $('file').value = '';
   if (!f) return;
-  const error = openText(await f.text(), '');
+  const error = openText(await f.text(), '', f.name);
   say(error || `Opened ${f.name}. Undo brings back the guide you had before.`);
 });
 $('undo').addEventListener('click', () => step(undo, redo));

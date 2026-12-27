@@ -12,6 +12,10 @@ export function addLanguage(file) {
   languages[file.language] = { ...file, strings: { ...old, ...file.strings } };
 }
 
+/** Is there interface text for this language (or for "hi" when asked for "hi-IN")? */
+export const hasLanguage = (language) =>
+  [String(language || ''), String(language || '').split('-')[0]].some((l) => Object.hasOwn(languages, l));
+
 export const languageNames = () => Object.values(languages).map((l) => ({ language: l.language, name: l.name || l.language }));
 
 export const fillIn = (template, values = {}) =>

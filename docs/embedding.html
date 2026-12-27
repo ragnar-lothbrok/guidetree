@@ -16,7 +16,7 @@
 <nav aria-label="Site"><a href="../">Demo</a><a href="../editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
 </header>
 <div class="doc">
-<nav class="tabs" aria-label="Docs"><a href="index.html">Overview</a><a href="guide-format.html">Guide format</a><a href="embedding.html" aria-current="page">Embedding and JavaScript</a><a href="checks.html">Command line and checks</a></nav>
+<nav class="tabs" aria-label="Docs"><a href="index.html">Overview</a><a href="guide-format.html">Guide format</a><a href="embedding.html" aria-current="page">Embedding and JavaScript</a><a href="markdown.html">Markdown outline</a><a href="checks.html">Command line and checks</a></nav>
 <main id="main">
 
 <h1>Embedding and JavaScript</h1>
@@ -32,19 +32,19 @@
 <p>The widget lives in a shadow root, so your styles and its styles do not mix. It uses the font of the page around it. It works under a content security policy that blocks inline scripts and styles.</p>
 
 <h2 id="page">One page with everything inside</h2>
-<pre tabindex="0"><code>npx github:ragnar-lothbrok/guidetree#v0.1.1 page wifi.json wifi.html</code></pre>
+<pre tabindex="0"><code>npx github:ragnar-lothbrok/guidetree#v0.2.0 page wifi.json wifi.html</code></pre>
 <p>This makes one HTML file that you can put on any host. Images stay separate unless they are stored in the guide as <code>data:</code> addresses.</p>
 
 <h2 id="js">JavaScript</h2>
 <p>The script tag adds <code>window.guidetree</code> with two functions, <code>mount</code> and <code>addLanguage</code>.</p>
 <pre tabindex="0"><code>const widget = guidetree.mount(document.querySelector(&#x27;#help&#x27;), { guide: &#x27;wifi.json&#x27; });</code></pre>
 <p>With a bundler, install from GitHub (guidetree is not on npm) and import the same functions:</p>
-<pre tabindex="0"><code>npm install github:ragnar-lothbrok/guidetree#v0.1.1</code></pre>
+<pre tabindex="0"><code>npm install github:ragnar-lothbrok/guidetree#v0.2.0</code></pre>
 <pre tabindex="0"><code>import { mount, addLanguage } from &#x27;guidetree/mount&#x27;;
 
 mount(document.querySelector(&#x27;#help&#x27;), { guide: &#x27;/guides/wifi.json&#x27; });</code></pre>
 <h3>mount(element, options)</h3>
-<div class="scroll wide" tabindex="0" role="region" aria-label="Table 2: Option, Type, What it does"><table><thead><tr><th scope="col">Option</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><code>guide</code></td><td>Text or object</td><td>Address of the guide, <code>#id</code> of a JSON script on the page, or the guide itself.</td></tr><tr><td><code>language</code></td><td>Text</td><td>Language of the buttons and messages.</td></tr><tr><td><code>accent</code></td><td>Text</td><td>Main colour, as <code>#rrggbb</code>.</td></tr><tr><td><code>theme</code></td><td>Text</td><td><code>light</code>, <code>dark</code> or <code>auto</code>.</td></tr><tr><td><code>resume</code></td><td>true or false</td><td><code>false</code> to not remember the customer's place. The default is <code>true</code>.</td></tr><tr><td><code>resumeDays</code></td><td>Number</td><td>How many days saved progress is kept. The default is 30.</td></tr><tr><td><code>links</code></td><td>true or false</td><td><code>false</code> to not offer or follow links to steps. The default is <code>true</code>.</td></tr><tr><td><code>base</code></td><td>Text</td><td>Address that relative images start from, when the guide is an object or is on the page. The default is the page address.</td></tr><tr><td><code>now</code></td><td>Function</td><td>Returns the current time as a Date. Only for tests that need a fixed "today".</td></tr></tbody></table></div>
+<div class="scroll wide" tabindex="0" role="region" aria-label="Table 2: Option, Type, What it does"><table><thead><tr><th scope="col">Option</th><th scope="col">Type</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><code>guide</code></td><td>Text or object</td><td>Address of the guide, <code>#id</code> of a JSON script on the page, or the guide itself.</td></tr><tr><td><code>language</code></td><td>Text</td><td>Language of the buttons and messages. If the guide has <code>translations</code>, it also picks the language the guide opens in.</td></tr><tr><td><code>accent</code></td><td>Text</td><td>Main colour, as <code>#rrggbb</code>.</td></tr><tr><td><code>theme</code></td><td>Text</td><td><code>light</code>, <code>dark</code> or <code>auto</code>.</td></tr><tr><td><code>resume</code></td><td>true or false</td><td><code>false</code> to not remember the customer's place. The default is <code>true</code>.</td></tr><tr><td><code>resumeDays</code></td><td>Number</td><td>How many days saved progress is kept. The default is 30.</td></tr><tr><td><code>links</code></td><td>true or false</td><td><code>false</code> to not offer or follow links to steps. The default is <code>true</code>.</td></tr><tr><td><code>base</code></td><td>Text</td><td>Address that relative images start from, when the guide is an object or is on the page. The default is the page address.</td></tr><tr><td><code>now</code></td><td>Function</td><td>Returns the current time as a Date. Only for tests that need a fixed "today".</td></tr></tbody></table></div>
 <p><code>mount</code> returns an object:</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Table 3: Name, What it does"><table><thead><tr><th scope="col">Name</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><code>update(guide)</code></td><td>Swaps in an edited guide object and keeps the customer's place where it can.</td></tr><tr><td><code>show(stepId)</code></td><td>Jumps to a step. Meant for previews, because it can skip the rules of an eligibility check.</td></tr><tr><td><code>restart()</code></td><td>Clears the answers and ticks and goes to the first step.</td></tr><tr><td><code>forget()</code></td><td>Deletes the saved progress. The step on screen does not change, and the next answer is saved again.</td></tr><tr><td><code>destroy()</code></td><td>Removes the widget from the page. Saved progress is kept.</td></tr><tr><td><code>session</code></td><td>Where the customer is, for example <code>session.current</code> (step name) and <code>session.history</code>. It is undefined until the guide has loaded, so wait for <code>guidetree:ready</code>.</td></tr></tbody></table></div>
 <h3>addLanguage(file)</h3>
@@ -72,19 +72,23 @@ mount(document.querySelector(&#x27;#help&#x27;), { guide: &#x27;/guides/wifi.jso
   }
 }</code></pre>
 <pre tabindex="0"><code>&lt;script src=&quot;guidetree.min.js&quot; data-guide=&quot;wifi.ta.json&quot; data-words=&quot;ta.json&quot; data-language=&quot;ta&quot; defer&gt;&lt;/script&gt;</code></pre>
-<p>The guide itself is written in one language, so make one guide file for each.</p>
+<p>These files hold the words of the buttons and messages. The words of the guide itself are in the guide file, which can <a href="guide-format.html#translations">carry several languages</a>.</p>
 <p>The same file format changes single words in a language that already exists. This turns the English "Still stuck?" button into "Talk to a person":</p>
 <pre tabindex="0"><code>{ &quot;language&quot;: &quot;en&quot;, &quot;strings&quot;: { &quot;stillStuck&quot;: &quot;Talk to a person&quot; } }</code></pre>
 
+<h3 id="rtl">Right to left</h3>
+<p>When the interface language is written from right to left (for example <code>ar</code>, <code>ur</code>, <code>he</code> or <code>fa</code>) and there is a language file for it, the whole widget is laid out from right to left. guidetree does not ship such a language file yet, so add your own with <code>data-words</code> or <code>addLanguage</code>. Without one, the buttons stay in English and left to right, and only the words of the guide are shown right to left. A guide written in English inside a right-to-left page stays left to right.</p>
+
 <h2 id="storage">What is stored in the browser</h2>
-<p>Progress is kept in the browser's local storage under the key <code>guidetree:</code> followed by the guide id. It holds the answers, the ticks and the time of the last change. Nothing is sent anywhere, and there are no cookies. Entries older than <code>resumeDays</code> are ignored. If storage is blocked or full, the guide still works and simply does not resume.</p>
+<p>Progress is kept in the browser's local storage under the key <code>guidetree:</code> followed by the guide id. It holds the answers that were chosen, the dates and numbers that were entered, the ticks and the time of the last change. What a customer types at a <code>text</code> step is never stored: only the fact that the step was reached. The language picked with a language button is not stored either. Nothing is sent anywhere, and there are no cookies. Entries older than <code>resumeDays</code> are ignored. If storage is blocked or full, the guide still works and simply does not resume.</p>
+<p>While the page is open, a typed answer is held in memory so that it can go into the support message. Scripts on your own page can read it through <code>session.history</code>, like anything else a customer types into your page.</p>
 <p class="note">The saved answers are not encrypted, and anyone using the same browser can see them. For sensitive questions or shared computers, set <code>data-resume=&quot;off&quot;</code>.</p>
 
 <h2 id="a11y">Accessibility</h2>
 <p>Everything works from the keyboard. Each new step moves focus to its heading, so a screen reader reads it out. Errors, ticks and copied text are announced. Automated checks with colour contrast pass in Chrome on every type of step, in light and dark, with three accent colours. If you pick your own accent colour, the text on it stays readable, but check the focus ring against your page background.</p>
 
 </main>
-<footer>guidetree is open source under the MIT licence. These pages describe version 0.1.1. The companies, the club and the contact details in the examples are made up.</footer>
+<footer>guidetree is open source under the MIT licence. These pages describe version 0.2.0. The companies, the club and the contact details in the examples are made up.</footer>
 </div>
 </body>
 </html>

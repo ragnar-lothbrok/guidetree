@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>guidetree docs: Markdown outline</title>
+<meta name="description" content="Write a guidetree guide as a plain Markdown outline and turn it into the JSON file.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree</a>
+<nav aria-label="Site"><a href="../">Demo</a><a href="../editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
+</header>
+<div class="doc">
+<nav class="tabs" aria-label="Docs"><a href="index.html">Overview</a><a href="guide-format.html">Guide format</a><a href="embedding.html">Embedding and JavaScript</a><a href="markdown.html" aria-current="page">Markdown outline</a><a href="checks.html">Command line and checks</a></nav>
+<main id="main">
+
+<h1>Markdown outline</h1>
+<p class="lead">A guide can be written as a plain text outline and turned into the JSON file. It is for writers who would rather not edit JSON or use the <a href="../editor/">editor</a>.</p>
+<p>The outline uses a small part of Markdown. It is a one-way trip: the widget reads the JSON file, so change the outline and convert it again. The <a href="guide-format.html">guide format</a> page explains what each step type does.</p>
+<pre tabindex="0"><code>npx github:ragnar-lothbrok/guidetree#v0.2.0 convert printer.md printer.json</code></pre>
+<p>The editor also opens a <code>.md</code> file with "Open a file", and <a href="checks.html">check and page</a> read one directly.</p>
+
+<h2 id="example">An example</h2>
+<p>This is <a href="https://github.com/ragnar-lothbrok/guidetree/blob/main/samples/printer.md">samples/printer.md</a>. It has every kind of step except a date.</p>
+<pre tabindex="0"><code># Printer will not print
+id: printer-help
+kind: troubleshooter
+language: en
+stuck: help
+whatsapp: 910000000000
+A made-up example, written as a Markdown outline.
+
+## model: Which printer do you have?
+The model number is on the label under the paper tray.
+
+type: text
+label: Model number
+max length: 20
+next: signs
+
+## signs: What do you see?
+- The power light is off
+  note: No light at all, even after pressing the button
+- A paper light is blinking
+- The page comes out blank
+- An error code on the screen
+
+next: power
+
+## power: Is the printer switched on at the wall?
+- Yes -&gt; paper
+- No -&gt; switch-on
+
+## switch-on: Switch it on
+1. Push the plug fully into the socket.
+2. Switch the socket on.
+3. Press the power button for two seconds.
+
+- It prints now -&gt; fixed
+- Still nothing -&gt; help
+
+## paper: How many sheets are in the tray?
+type: number
+unit: sheets
+min: 0
+max: 500
+
+- at most 4 -&gt; add-paper
+- otherwise -&gt; list
+
+## add-paper: Add paper
+Put at least 10 sheets in the tray and push it in until it clicks.
+
+-&gt; list
+
+## list: Before you contact us
+- [ ] The printer is switched on
+- [ ] There are at least 10 sheets in the tray
+- [ ] A photo of the blank page
+  only if: signs is the-page-comes-out-blank
+- [ ] The error code, written down
+  only if: signs is an-error-code-on-the-screen
+- [ ] The receipt (optional)
+
+## fixed: Good, it prints again
+outcome: good
+
+## help: Send us this message
+type: support
+It has your model number and what you tried.</code></pre>
+
+<h2 id="top">The top of the file</h2>
+<p>The first line is <code># </code> and the title. Then come settings, one on a line. A paragraph after them becomes the small line under the title.</p>
+<div class="scroll wide" tabindex="0" role="region" aria-label="Table 1: Line, Needed, What it sets"><table><thead><tr><th scope="col">Line</th><th scope="col">Needed</th><th scope="col">What it sets</th></tr></thead><tbody><tr><td><code>id: printer-help</code></td><td>Yes</td><td>The guide <code>id</code>.</td></tr><tr><td><code>kind: troubleshooter</code></td><td>Yes</td><td><code>troubleshooter</code>, <code>eligibility</code> or <code>checklist</code>.</td></tr><tr><td><code>language: en</code></td><td>No</td><td>The language the guide is written in.</td></tr><tr><td><code>language name: English</code></td><td>No</td><td><code>languageName</code>.</td></tr><tr><td><code>time zone: Asia/Kolkata</code></td><td>No</td><td><code>timeZone</code> for date rules.</td></tr><tr><td><code>start: model</code></td><td>No</td><td>The first step. Without it, the first step in the file.</td></tr><tr><td><code>stuck: help</code></td><td>No</td><td>The step behind the "Still stuck?" button.</td></tr><tr><td><code>intro: ...</code>, <code>note: ...</code></td><td>No</td><td>The line under the title and the small print at the bottom.</td></tr><tr><td><code>whatsapp: ...</code>, <code>email: ...</code>, <code>phone: ...</code></td><td>No</td><td>Where support messages go.</td></tr></tbody></table></div>
+
+<h2 id="steps">Steps</h2>
+<p>A step begins with <code>## name: Title</code>. The name is what other steps point to. Plain paragraphs under it are the text of the step. What else you write decides the type:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table 2: You write, You get"><table><thead><tr><th scope="col">You write</th><th scope="col">You get</th></tr></thead><tbody><tr><td><code>- Answer -&gt; step</code></td><td>A <code>question</code>. Each line is a button that leads to a step.</td></tr><tr><td><code>1. Do this</code> lines, then <code>-&gt; step</code> or answers</td><td>An <code>instruction</code> with numbered actions.</td></tr><tr><td>Only <code>-&gt; step</code> or <code>next: step</code></td><td>An <code>instruction</code> with a Continue button.</td></tr><tr><td><code>- Box</code> lines without an arrow, and <code>next: step</code></td><td>A <code>multiple</code> step: choose all that apply.</td></tr><tr><td><code>- [ ] Item</code></td><td>A <code>checklist</code>.</td></tr><tr><td>Nothing that leads on</td><td>An <code>end</code> step. Add <code>outcome: good</code>, <code>bad</code> or <code>info</code> for the icon.</td></tr><tr><td><code>type: text</code></td><td>A typed answer. Needs <code>next: step</code>.</td></tr><tr><td><code>type: date</code> or <code>type: number</code></td><td>A date or number check. Each <code>- limit -&gt; step</code> line is a rule.</td></tr><tr><td><code>type: support</code></td><td>The message for support.</td></tr></tbody></table></div>
+<p>A <code>type:</code> line always wins over what the lists suggest.</p>
+
+<h3 id="settings">Settings of a step</h3>
+<div class="scroll wide" tabindex="0" role="region" aria-label="Table 3: Line, For, What it sets"><table><thead><tr><th scope="col">Line</th><th scope="col">For</th><th scope="col">What it sets</th></tr></thead><tbody><tr><td><code>next: step</code></td><td>instruction, multiple, text</td><td>Where Continue leads. <code>-&gt; step</code> on its own line means the same.</td></tr><tr><td><code>label: Model number</code></td><td>text, date, number</td><td>The label of the box.</td></tr><tr><td><code>max length: 20</code></td><td>text</td><td><code>maxLength</code>.</td></tr><tr><td><code>optional: yes</code></td><td>text</td><td>The customer may leave it empty.</td></tr><tr><td><code>unit: sheets</code>, <code>decimals: 2</code></td><td>number</td><td>The unit and the number of decimals.</td></tr><tr><td><code>min: 0</code>, <code>max: 500</code></td><td>number, date, multiple</td><td>The lowest and highest value allowed, as numbers or dates. In a <code>multiple</code> step, <code>min</code> is the least number of boxes.</td></tr><tr><td><code>allow future: yes</code></td><td>date</td><td>Dates after today may be entered.</td></tr><tr><td><code>outcome: good</code></td><td>end</td><td>The icon.</td></tr><tr><td><code>comment: ...</code></td><td>any</td><td>A note for other writers.</td></tr></tbody></table></div>
+
+<h3 id="rules">Rules</h3>
+<p>In a date or number step, the words before the arrow are the limit. Join two limits with <code>and</code>. The first rule that matches is used.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table 4: Date limits, Number limits"><table><thead><tr><th scope="col">Date limits</th><th scope="col">Number limits</th></tr></thead><tbody><tr><td><code>within 30 days</code> (also <code>months</code>, <code>years</code>)</td><td><code>at least 5</code>, <code>at most 5</code></td></tr><tr><td><code>older than 2 years</code> (also <code>days</code>, <code>months</code>)</td><td><code>more than 5</code>, <code>less than 5</code></td></tr><tr><td><code>on or after 2026-01-31</code>, <code>on or before 2026-01-31</code></td><td><code>1 to 5</code></td></tr><tr><td><code>in the future</code></td><td></td></tr><tr><td><code>otherwise</code></td><td><code>otherwise</code></td></tr></tbody></table></div>
+
+<h3 id="under">Lines under an answer, rule or item</h3>
+<p>Indent these by two spaces under the line they belong to.</p>
+<div class="scroll wide" tabindex="0" role="region" aria-label="Table 5: Line, Under, What it sets"><table><thead><tr><th scope="col">Line</th><th scope="col">Under</th><th scope="col">What it sets</th></tr></thead><tbody><tr><td><code>id: short-name</code></td><td>anything</td><td>The id. Without it, answers, boxes and items get an id made from their words (<code>The page comes out blank</code> becomes <code>the-page-comes-out-blank</code>), and rules are numbered <code>rule-1</code>, <code>rule-2</code>.</td></tr><tr><td><code>note: ...</code></td><td>answers, boxes, items</td><td>Small print.</td></tr><tr><td><code>rule: ...</code>, <code>reason: ...</code></td><td>answers, rules</td><td>Shown with the result.</td></tr><tr><td><code>link: https://...</code></td><td>items</td><td>An address.</td></tr><tr><td><code>optional: yes</code></td><td>items</td><td>Or end the item with <code>(optional)</code>.</td></tr><tr><td><code>only if: step is answer</code></td><td>items</td><td>Show the item only for that answer. Several answers: <code>only if: signs is blank, code</code>.</td></tr></tbody></table></div>
+
+<h3 id="other">Images and links</h3>
+<p><code>![Description](img/panel.svg)</code> on its own line is the image of the step. <code>[Label](https://...)</code> on its own line adds a link button to a checklist, a support step or a result.</p>
+
+<h2 id="limits">What the outline cannot do</h2>
+<ul>
+<li>Translations, and items with more than one condition. Add those to the JSON file afterwards, or use the editor.</li>
+<li>Bold, italics, tables and headings below <code>##</code>. All text is shown as plain text.</li>
+<li>A paragraph cannot begin with one of the setting words followed by a colon, such as <code>next:</code> or <code>label:</code>, because that is read as a setting.</li>
+<li>If you write your own ids in the JSON and convert again, they are replaced. Put ids in the outline with <code>id:</code> lines.</li>
+</ul>
+
+</main>
+<footer>guidetree is open source under the MIT licence. These pages describe version 0.2.0. The companies, the club and the contact details in the examples are made up.</footer>
+</div>
+</body>
+</html>

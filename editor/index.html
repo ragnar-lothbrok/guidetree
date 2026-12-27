@@ -20,10 +20,10 @@
 <select id="open">
 <option value="">Open or start…</option>
 <optgroup label="Start a new guide"><option value="new:troubleshooter">Troubleshooter</option><option value="new:eligibility">Eligibility check</option><option value="new:checklist">Checklist</option></optgroup>
-<optgroup label="Samples"><option value="wifi">Wi-Fi not working</option><option value="warranty">Appliance warranty</option><option value="club">Club checklist</option><option value="wifi.hi">Wi-Fi (Hindi)</option></optgroup>
+<optgroup label="Samples"><option value="wifi">Wi-Fi not working</option><option value="warranty">Appliance warranty</option><option value="club">Club checklist</option><option value="printer">Printer (typed answer, tick boxes)</option><option value="wifi.hi">Wi-Fi (Hindi)</option></optgroup>
 <option value="file">Open a file…</option>
 </select>
-<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="file" accept=".json,.md,application/json,text/markdown" hidden>
 <button type="button" id="undo">Undo</button>
 <button type="button" id="redo">Redo</button>
 <button type="button" id="json">Edit JSON</button>

@@ -1,7 +1,7 @@
 // Safe ways to read a guide. The file may be half written (in the editor) or
 // come from somewhere else, so nothing here trusts its shape.
 
-export const STEP_TYPES = ['question', 'instruction', 'date', 'number', 'checklist', 'support', 'end'];
+export const STEP_TYPES = ['question', 'instruction', 'multiple', 'text', 'date', 'number', 'checklist', 'support', 'end'];
 export const KINDS = ['troubleshooter', 'eligibility', 'checklist'];
 /** Steps where a guide is allowed to stop. */
 export const FINAL = ['checklist', 'support', 'end'];
@@ -26,6 +26,28 @@ export const isAnswered = (step) => step.type === 'date' || step.type === 'numbe
 /** Choices shown as buttons. A question with "next" but no options acts like an instruction. */
 export const optionsOf = (step) =>
   (step.type === 'question' || step.type === 'instruction' ? list(step.options) : []);
+
+/** Boxes to tick in a "choose all that apply" step. They do not branch: the step has one "next". */
+export const choicesOf = (step) => (step.type === 'multiple' ? list(step.options) : []);
+
+/** Every answer a checklist condition can name at a step: [{ id, part }]. */
+export const answersOf = (step) =>
+  [...optionsOf(step), ...choicesOf(step), ...(isAnswered(step) ? list(step.rules) : [])].map((part, i) => ({ id: idOf(part, i), part }));
+
+/** How many boxes must be ticked before the customer can go on. */
+export const minPicksOf = (step) => {
+  const n = choicesOf(step).length;
+  return Number.isInteger(step.min) && step.min > 0 ? Math.min(step.min, n) : 0;
+};
+
+/** The longest text a customer may type at a text step. */
+export const MAX_TEXT = 200;
+export const maxLengthOf = (step) =>
+  (Number.isInteger(step.maxLength) && step.maxLength > 0 ? Math.min(step.maxLength, MAX_TEXT) : 60);
+
+/** Languages written from right to left. */
+const RTL = ['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'ks', 'ps', 'sd', 'ug', 'ur', 'yi'];
+export const directionOf = (language) => (RTL.includes(text(language).toLowerCase().split('-')[0]) ? 'rtl' : 'ltr');
 
 export const rulesOf = (step) => (isAnswered(step) ? list(step.rules) : []);
 

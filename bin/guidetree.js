@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseGuide } from '../src/json.js';
 import { checkGuide, checkImages } from '../src/check.js';
 import { buildPage } from '../src/page.js';
+import { fromMarkdown } from '../src/markdown.js';
 
 const HELP = `guidetree: check guides and make standalone pages
 
@@ -15,6 +16,11 @@ const HELP = `guidetree: check guides and make standalone pages
 
   guidetree page <guide.json> [output.html]
       Makes one HTML file with the guide and the widget inside.
+
+  guidetree convert <guide.md> [output.json]
+      Turns a guide written as a Markdown outline into the JSON file,
+      then checks it. "check" and "page" also read .md files directly.
+      Exit code: 0 written, 1 the outline or the guide has errors, 2 not read.
 `;
 
 const [command, ...rest] = process.argv.slice(2);
@@ -24,6 +30,7 @@ const badFlag = flags.find((f) => !['--strict', '--json'].includes(f));
 
 if (command === 'check' && files.length && !badFlag) await check();
 else if (command === 'page' && (files.length === 1 || files.length === 2) && !flags.length) page();
+else if (command === 'convert' && (files.length === 1 || files.length === 2) && !flags.length) convert();
 else {
   const asked = ['help', '--help', '-h'].includes(command);
   (asked ? process.stdout : process.stderr).write(HELP);
@@ -32,7 +39,10 @@ else {
 
 function read(file) {
   try {
-    return parseGuide(readFileSync(file, 'utf8'));
+    const source = readFileSync(file, 'utf8');
+    if (!/\.(md|markdown)$/i.test(file)) return parseGuide(source);
+    const { guide, problems } = fromMarkdown(source);
+    return { guide, repeated: [], outline: problems.map((p) => ({ code: 'bad-format', level: 'error', step: '', field: '', message: `Line ${p.line}: ${p.message}` })) };
   } catch (error) {
     return { error: error.code === 'ENOENT' ? 'File not found.' : `Could not read this file: ${error.message}` };
   }
@@ -41,9 +51,9 @@ function read(file) {
 async function check() {
   const results = [];
   for (const file of files) {
-    const { guide, repeated, error } = read(file);
+    const { guide, repeated, error, outline = [] } = read(file);
     if (error) { results.push({ file, error, problems: [] }); continue; }
-    const problems = checkGuide(guide, { repeated });
+    const problems = [...outline, ...checkGuide(guide, { repeated })];
     const remote = [];
     problems.push(...await checkImages(guide, (src) => {
       if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(src) || src.startsWith('/')) { remote.push(src); return null; }
@@ -69,9 +79,9 @@ async function check() {
 }
 
 function page() {
-  const { guide, error } = read(files[0]);
+  const { guide, error, outline = [] } = read(files[0]);
   if (error) { console.error(`${files[0]}: ${error}`); process.exitCode = 2; return; }
-  const errors = checkGuide(guide).filter((p) => p.level === 'error');
+  const errors = [...outline, ...checkGuide(guide)].filter((p) => p.level === 'error');
   if (errors.length) {
     console.error(`${files[0]} has ${errors.length} error(s). Run "guidetree check" and fix them first.`);
     process.exitCode = 1;
@@ -80,4 +90,20 @@ function page() {
   const widget = readFileSync(fileURLToPath(new URL('../dist/guidetree.min.js', import.meta.url)), 'utf8');
   const html = buildPage(guide, widget);
   if (files[1]) { writeFileSync(files[1], html); console.log(`Wrote ${files[1]}`); } else process.stdout.write(html);
+}
+
+function convert() {
+  if (!/\.(md|markdown)$/i.test(files[0])) { console.error(`${files[0]}: convert reads a .md file.`); process.exitCode = 2; return; }
+  const { guide, error, outline = [] } = read(files[0]);
+  if (error) { console.error(`${files[0]}: ${error}`); process.exitCode = 2; return; }
+  const problems = [...outline, ...checkGuide(guide)];
+  for (const p of problems) console.error(`  ${p.level.padEnd(7)} ${p.code.padEnd(14)} ${p.step ? `[${p.step}] ` : ''}${p.message}`);
+  if (outline.length) {
+    console.error(`${files[0]}: ${outline.length} line(s) could not be read, so nothing was written.`);
+    process.exitCode = 1;
+    return;
+  }
+  const json = `${JSON.stringify(guide, null, 2)}\n`;
+  if (files[1]) { writeFileSync(files[1], json); console.error(`Wrote ${files[1]}`); } else process.stdout.write(json);
+  if (problems.some((p) => p.level === 'error')) process.exitCode = 1;
 }

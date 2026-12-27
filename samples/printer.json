@@ -1,0 +1,158 @@
+{
+  "guidetree": 1,
+  "title": "Printer will not print",
+  "id": "printer-help",
+  "kind": "troubleshooter",
+  "language": "en",
+  "stuck": "help",
+  "support": {
+    "whatsapp": "910000000000"
+  },
+  "intro": "A made-up example, written as a Markdown outline.",
+  "start": "model",
+  "steps": {
+    "model": {
+      "type": "text",
+      "title": "Which printer do you have?",
+      "text": "The model number is on the label under the paper tray.",
+      "label": "Model number",
+      "maxLength": 20,
+      "next": "signs"
+    },
+    "signs": {
+      "type": "multiple",
+      "title": "What do you see?",
+      "next": "power",
+      "options": [
+        {
+          "id": "the-power-light-is-off",
+          "label": "The power light is off",
+          "note": "No light at all, even after pressing the button"
+        },
+        {
+          "id": "a-paper-light-is-blinking",
+          "label": "A paper light is blinking"
+        },
+        {
+          "id": "the-page-comes-out-blank",
+          "label": "The page comes out blank"
+        },
+        {
+          "id": "an-error-code-on-the-screen",
+          "label": "An error code on the screen"
+        }
+      ]
+    },
+    "power": {
+      "type": "question",
+      "title": "Is the printer switched on at the wall?",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes",
+          "next": "paper"
+        },
+        {
+          "id": "no",
+          "label": "No",
+          "next": "switch-on"
+        }
+      ]
+    },
+    "switch-on": {
+      "type": "instruction",
+      "title": "Switch it on",
+      "options": [
+        {
+          "id": "it-prints-now",
+          "label": "It prints now",
+          "next": "fixed"
+        },
+        {
+          "id": "still-nothing",
+          "label": "Still nothing",
+          "next": "help"
+        }
+      ],
+      "list": [
+        "Push the plug fully into the socket.",
+        "Switch the socket on.",
+        "Press the power button for two seconds."
+      ]
+    },
+    "paper": {
+      "type": "number",
+      "title": "How many sheets are in the tray?",
+      "unit": "sheets",
+      "min": 0,
+      "max": 500,
+      "rules": [
+        {
+          "id": "rule-1",
+          "max": 4,
+          "next": "add-paper"
+        },
+        {
+          "id": "rule-2",
+          "otherwise": true,
+          "next": "list"
+        }
+      ]
+    },
+    "add-paper": {
+      "type": "instruction",
+      "title": "Add paper",
+      "text": "Put at least 10 sheets in the tray and push it in until it clicks.",
+      "next": "list"
+    },
+    "list": {
+      "type": "checklist",
+      "title": "Before you contact us",
+      "items": [
+        {
+          "id": "the-printer-is-switched-on",
+          "label": "The printer is switched on"
+        },
+        {
+          "id": "there-are-at-least-10-sheets-in-the-tray",
+          "label": "There are at least 10 sheets in the tray"
+        },
+        {
+          "id": "a-photo-of-the-blank-page",
+          "label": "A photo of the blank page",
+          "showIf": {
+            "step": "signs",
+            "is": [
+              "the-page-comes-out-blank"
+            ]
+          }
+        },
+        {
+          "id": "the-error-code-written-down",
+          "label": "The error code, written down",
+          "showIf": {
+            "step": "signs",
+            "is": [
+              "an-error-code-on-the-screen"
+            ]
+          }
+        },
+        {
+          "id": "the-receipt",
+          "label": "The receipt",
+          "optional": true
+        }
+      ]
+    },
+    "fixed": {
+      "type": "end",
+      "title": "Good, it prints again",
+      "outcome": "good"
+    },
+    "help": {
+      "type": "support",
+      "title": "Send us this message",
+      "text": "It has your model number and what you tried."
+    }
+  }
+}

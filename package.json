@@ -1,6 +1,6 @@
 {
   "name": "guidetree",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A small widget that walks a customer through a few questions to a fix, a decision or a checklist. No server needed.",
   "keywords": [
     "decision-tree",
@@ -40,7 +40,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "test": "node --test test/*.test.js",
-    "check": "node bin/guidetree.js check samples/*.json",
+    "check": "node bin/guidetree.js check samples/*.json samples/*.md",
     "serve": "node scripts/serve.js"
   },
   "devDependencies": {

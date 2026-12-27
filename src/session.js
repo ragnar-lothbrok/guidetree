@@ -3,7 +3,8 @@
 import { today, toDay, toIso, formatDay } from './dates.js';
 import { decimalsOf, domain, lastDay, rangeOf, scale } from './ranges.js';
 import {
-  conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, optionsOf, reachable, rulesOf, text,
+  choicesOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, maxLengthOf, minPicksOf, optionsOf,
+  reachable, rulesOf, text,
 } from './guide.js';
 
 export const SAVE_VERSION = 1;
@@ -21,7 +22,7 @@ export function parseNumber(input) {
 /** A short code for the words of a step, used to notice that a question was rewritten. */
 function wording(step) {
   const s = JSON.stringify([step.type, text(step.title), text(step.unit),
-    optionsOf(step).map((o, i) => [idOf(o, i), text(o.label)])]);
+    [...optionsOf(step), ...choicesOf(step)].map((o, i) => [idOf(o, i), text(o.label)])]);
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
   return h.toString(36);
@@ -79,6 +80,30 @@ export function answerStep(step, value, todayDay, language = 'en') {
     }
     return { ok: false, error: 'noRule' };
   }
+  if (step.type === 'text') {
+    // Line breaks and control characters are dropped, so the answer stays one line in a message.
+    // eslint-disable-next-line no-control-regex
+    const typed = String(value ?? '').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const limit = maxLengthOf(step);
+    if (!typed && step.optional !== true) return { ok: false, error: 'textNeeded' };
+    if ([...typed].length > limit) return { ok: false, error: 'textTooLong', limit };
+    if (!text(step.next)) return { ok: false, error: 'noRule' };
+    return { ok: true, next: step.next, value: typed, label: typed, typed: true, ruleId: '', rule: '', reason: '' };
+  }
+  if (step.type === 'multiple') {
+    const choices = choicesOf(step);
+    const ids = choices.map(idOf);
+    const wanted = Array.isArray(value) ? value.map(text) : text(value) ? text(value).split(',') : [];
+    if (wanted.some((w) => !ids.includes(w))) return { ok: false, error: 'badOption' };
+    const picked = ids.filter((id) => wanted.includes(id));
+    const limit = minPicksOf(step);
+    if (picked.length < limit) return { ok: false, error: 'pickMore', limit };
+    if (!text(step.next)) return { ok: false, error: 'noRule' };
+    return {
+      ok: true, next: step.next, value: picked.join(','), picked, ruleId: '', rule: '', reason: '',
+      label: choices.filter((c, i) => picked.includes(ids[i])).map((c) => text(c.label)).join(', '),
+    };
+  }
   const options = optionsOf(step);
   if (options.length) {
     const i = options.findIndex((o, n) => idOf(o, n) === value);
@@ -113,8 +138,11 @@ export function canStartAt(guide, id) {
 }
 
 export class Session {
-  constructor(guide, { now, language, from, force } = {}) {
+  constructor(guide, { now, language, from, force, plain } = {}) {
     this.guide = guide;
+    // The same guide before translation. Saved progress is compared with its wording,
+    // so a customer who changes language keeps their place.
+    this.plain = plain || guide;
     this.now = now || (() => new Date());
     this.language = language || text(guide.language) || 'en';
     this.from = from && getStep(guide, from) && (force || canStartAt(guide, from)) ? from : text(guide.start);
@@ -124,6 +152,11 @@ export class Session {
   }
 
   get step() { return getStep(this.guide, this.current); }
+
+  wordingAt(id) {
+    const step = getStep(this.plain, id) || getStep(this.guide, id);
+    return step ? wording(step) : '';
+  }
 
   get today() { return today(this.guide.timeZone, this.now()); }
 
@@ -136,7 +169,7 @@ export class Session {
     const result = answerStep(step, value, this.today, this.language);
     if (!result.ok) return result;
     if (!getStep(this.guide, result.next)) return { ok: false, error: 'missingStep' };
-    this.history.push({ step: this.current, wording: wording(step), ...result });
+    this.history.push({ step: this.current, wording: this.wordingAt(this.current), ...result });
     if (this.history.length > MAX_HISTORY) {
       this.history.shift();
       this.from = this.history[0].step;
@@ -150,7 +183,7 @@ export class Session {
     const id = this.guide.stuck;
     if (!getStep(this.guide, id) || id === this.current) return false;
     this.history.push({
-      step: this.current, wording: this.step ? wording(this.step) : '', stuck: true,
+      step: this.current, wording: this.wordingAt(this.current), stuck: true,
       ok: true, next: id, value: '', label: '', ruleId: '', rule: '', reason: '',
     });
     this.current = id;
@@ -190,7 +223,9 @@ export class Session {
       .filter((item) => conditionsOf(item).every((c) => {
         const given = this.answerAt(c.step);
         const wanted = (Array.isArray(c.is) ? c.is : [c.is]).map(text);
-        return !!given && wanted.includes(given.ruleId);
+        if (!given) return false;
+        // After "choose all that apply", one ticked box that is wanted is enough.
+        return given.picked ? given.picked.some((p) => wanted.includes(p)) : wanted.includes(given.ruleId);
       }));
   }
 
@@ -212,7 +247,8 @@ export class Session {
   save() {
     return {
       v: SAVE_VERSION, id: text(this.guide.id), from: this.from, current: this.current, savedAt: this.now().getTime(),
-      history: this.history.map((h) => ({ step: h.step, wording: h.wording, value: h.value, next: h.next, stuck: h.stuck })),
+      // What a customer typed is never written to storage, only the fact that they were asked.
+      history: this.history.map((h) => ({ step: h.step, wording: h.wording, value: h.typed ? '' : h.value, next: h.next, stuck: h.stuck })),
       ticks: this.ticks,
     };
   }
@@ -220,8 +256,9 @@ export class Session {
   /**
    * Rebuilds a session by answering the current guide again with the saved answers.
    * If the guide was edited, or time has moved a date past a limit, it stops at the
-   * last step that still matches. Returns { session, status }, where status is
-   * "none", "same" or "changed".
+   * last step that still matches. Typed text is not saved, so it also stops at the
+   * first text step. Returns { session, status }, where status is "none", "same",
+   * "changed" or "retype".
    */
   static resume(guide, saved, options = {}) {
     const fresh = new Session(guide, options);
@@ -232,8 +269,10 @@ export class Session {
     if (!(age < maxDays * 86400000)) return none;
     const s = new Session(guide, { ...options, from: text(saved.from) });
     let changed = s.from !== saved.from;
+    let retype = false;
     for (const h of changed ? [] : saved.history.slice(0, MAX_HISTORY)) {
-      if (!isObject(h) || h.step !== s.current || !s.step || h.wording !== wording(s.step)) { changed = true; break; }
+      if (!isObject(h) || h.step !== s.current || !s.step || h.wording !== s.wordingAt(s.current)) { changed = true; break; }
+      if (s.step.type === 'text') { retype = true; break; }
       if (h.stuck === true) {
         if (!s.stuck()) { changed = true; break; }
         continue;
@@ -251,8 +290,11 @@ export class Session {
     if (isObject(saved.ticks)) {
       for (const [k, v] of Object.entries(saved.ticks)) if (v === true) s.ticks[k] = true;
     }
-    if (!s.history.length && !Object.keys(s.ticks).length) return changed ? { session: s, status: 'changed' } : none;
-    return { session: s, status: changed ? 'changed' : 'same' };
+    if (!s.history.length && !Object.keys(s.ticks).length) {
+      // A guide that begins with a text step has nothing to replay, but the customer should still hear why.
+      return changed ? { session: s, status: 'changed' } : retype ? { session: s, status: 'retype' } : none;
+    }
+    return { session: s, status: changed ? 'changed' : retype ? 'retype' : 'same' };
   }
 
   /** Moves the walk so far onto an edited guide. Used by the editor's live preview. */
@@ -262,6 +304,7 @@ export class Session {
       if (h.step !== s.current) break;
       if (h.stuck ? !s.stuck() : !s.answer(h.value).ok) break;
     }
+    if (s.current === old.current) s.lastAnswer = old.lastAnswer;
     s.ticks = { ...old.ticks };
     return s;
   }

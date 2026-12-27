@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import axe from 'axe-core';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { sample } from './helpers.js';
+import { featureGuide, sample } from './helpers.js';
 
 const html = readFileSync('editor/index.html', 'utf8').replace(/<script src.*?<\/script>/g, '').replace(/<link rel="stylesheet".*?>/g, '');
 const code = readFileSync('dist/editor.min.js', 'utf8');
@@ -151,4 +151,79 @@ test('axe finds no problems in the editor', async () => {
     const r = await e.window.axe.run(e.document, { rules: { 'color-contrast': { enabled: false } } });
     assert.equal(r.violations.map((v) => `${step}: ${v.id} ${v.nodes[0].html}`).join('\n'), '');
   }
+});
+
+test('typed answers and tick boxes can be made in the form', async () => {
+  const e = await editor();
+  const pick = (el, v) => e.type(el, v, 'change');
+  pick(e.byLabel('Type'), 'text');
+  let step = e.saved().steps.light;
+  assert.equal(step.type, 'text');
+  assert.equal(step.next, 'power', 'keeps the first way out');
+  assert.equal(step.options, undefined);
+  e.type(e.byLabel('Label above the box (optional)'), 'Model number');
+  e.type(e.byLabel('Longest answer, in characters (optional)'), '20');
+  e.byLabel('The customer may leave it empty').click();
+  step = e.saved().steps.light;
+  assert.deepEqual([step.label, step.maxLength, step.optional], ['Model number', 20, true]);
+  assert.match(e.$('#form').textContent, /not saved in the customer’s browser/);
+  await wait(150);
+  assert.equal(e.preview().querySelector('label.f').textContent, 'Model number (optional)');
+
+  pick(e.byLabel('Type'), 'multiple');
+  step = e.saved().steps.light;
+  assert.equal(step.type, 'multiple');
+  assert.deepEqual([step.label, step.maxLength, step.optional], [undefined, undefined, undefined]);
+  assert.equal(step.options.length, 2);
+  assert.equal(step.options[0].next, undefined);
+  e.press('#form', 'Add a box');
+  e.type(e.byLabel('Box to tick', 2), 'Third thing');
+  e.type(e.byLabel('Least number to tick (optional)'), '1');
+  step = e.saved().steps.light;
+  assert.deepEqual(step.options.map((o) => o.label), ['First thing', 'Second thing', 'Third thing']);
+  assert.equal(step.min, 1);
+  await wait(150);
+  assert.equal(e.preview().querySelectorAll('[type=checkbox]').length, 3);
+  assert.match(e.$('#tree').textContent, /Choose all that apply/);
+  assert.deepEqual(e.errors, []);
+});
+
+test('checklist items can depend on tick boxes, the printer sample opens clean', async () => {
+  const e = await editor({ hash: '#sample=printer' });
+  assert.match(e.$('#problems').textContent, /No problems found/);
+  e.press('#tree', 'Before you contact us');
+  assert.equal(e.byLabel('Show this item', 2).value, 'signs');
+  assert.equal(e.byLabel('The page comes out blank').checked, true);
+  e.byLabel('An error code on the screen').click();
+  assert.deepEqual(e.saved().steps.list.items[2].showIf, { step: 'signs', is: ['the-page-comes-out-blank', 'an-error-code-on-the-screen'] });
+  assert.match(e.$('#problems').textContent, /No problems found/);
+});
+
+test('a Markdown file can be opened, and its unreadable lines are named', async () => {
+  const e = await editor();
+  const open = async (name, content) => {
+    Object.defineProperty(e.$('#file'), 'files', { configurable: true, value: [{ name, text: async () => content }] });
+    e.$('#file').dispatchEvent(new e.window.Event('change'));
+    await wait(20);
+  };
+  await open('bad.md', '# T\n## a: A\ntype: date\n- sometime -> a\n- later -> a\n');
+  assert.match(e.$('#status').textContent, /^Line 4: .*\(and 1 more\)$/);
+  assert.match(e.$('#tree').textContent, /Wi-Fi not working/, 'the open guide is left alone');
+  await open('printer.md', readFileSync('samples/printer.md', 'utf8'));
+  assert.match(e.$('#status').textContent, /Opened printer\.md/);
+  assert.deepEqual(e.saved(), sample('printer'));
+  assert.match(e.$('#problems').textContent, /No problems found/);
+});
+
+test('renaming a step also renames it in the translations', async () => {
+  const guide = featureGuide();
+  const e = await editor({ draft: { guide, base: '' } });
+  e.press('#tree', 'Join');
+  assert.match(e.$('#form').textContent, /also has its words in: Testish/);
+  e.press('#tree', 'Who is it for?');
+  e.type(e.byLabel('Step ID'), 'person', 'change');
+  assert.deepEqual(Object.keys(e.saved().translations.eo.steps), ['person', 'order', 'extras', 'list', 'help']);
+  assert.match(e.$('#problems').textContent, /No problems found/);
+  await wait(150);
+  assert.deepEqual([...e.preview().querySelectorAll('.langs button')].map((b) => b.textContent), ['English', 'Testish']);
 });

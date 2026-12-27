@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CHECKS, checkGuide, checkImages } from '../src/check.js';
 import { parseGuide } from '../src/json.js';
-import { dateGuide, numberGuide, sample, small } from './helpers.js';
+import { STEP_TYPES } from '../src/guide.js';
+import { dateGuide, featureGuide, numberGuide, sample, small } from './helpers.js';
 
 const now = new Date('2026-12-26T06:00:00Z');
 const run = (g, o) => checkGuide(g, { now, ...o });
@@ -22,7 +23,8 @@ const edit = (change) => small(change);
 
 test('good guides have no problems', () => {
   assert.deepEqual(codes(small()), []);
-  for (const s of ['wifi', 'wifi.hi', 'warranty', 'club']) assert.deepEqual(run(sample(s)), [], s);
+  for (const s of ['wifi', 'wifi.hi', 'warranty', 'club', 'printer']) assert.deepEqual(run(sample(s)), [], s);
+  assert.deepEqual(run(featureGuide()), []);
 });
 
 test('bad-format', () => {
@@ -169,14 +171,66 @@ test('no-reason: an eligibility result needs a rule or a reason', () => {
   assert.deepEqual(codes(edit((g) => { g.kind = 'eligibility'; g.steps.a.options[1].reason = 'Because.'; })), []);
 });
 
+test('text and "choose all that apply" steps', () => {
+  const feat = (change) => featureGuide(change);
+  expect(feat((g) => { delete g.steps.order.next; }), 'dead-end', 'order', /does not lead anywhere/);
+  expect(feat((g) => { g.steps.order.next = 'nowhere'; }), 'missing-step', 'order');
+  expect(feat((g) => { g.steps.order.maxLength = 201; }), 'bad-format', 'order', /1 to 200/);
+  expect(feat((g) => { g.steps.order.maxLength = 0; }), 'bad-format', 'order');
+  expect(feat((g) => { g.steps.order.optional = 'yes'; }), 'bad-format', 'order', /true or false/);
+  expect(feat((g) => { g.steps.order.rules = []; }), 'unknown-field', 'order');
+  expect(feat((g) => { g.steps.extras.options = []; }), 'dead-end', 'extras', /no boxes/);
+  expect(feat((g) => { delete g.steps.extras.next; }), 'dead-end', 'extras');
+  expect(feat((g) => { g.steps.extras.options[0].id = 'a,b'; }), 'bad-format', 'extras', /comma/);
+  expect(feat((g) => { g.steps.extras.min = 4; }), 'bad-format', 'extras', /0 to 3/);
+  expect(feat((g) => { g.steps.extras.min = 1.5; }), 'bad-format', 'extras');
+  expect(feat((g) => { g.steps.extras.options[0].next = 'list'; }), 'unknown-field', 'extras', /options\.bag\.next/);
+  expect(feat((g) => { g.steps.extras.options[1].id = 'bag'; }), 'duplicate-name', 'extras');
+  expect(feat((g) => { g.steps.extras.options[2].label = ''; }), 'missing-text', 'extras');
+  expect(feat((g) => { g.steps.list.items[1].showIf.is = 'hat'; }), 'bad-condition', 'list', /"hat"/);
+  expect(feat((g) => { g.steps.list.items[1].showIf = { step: 'order', is: 'x' }; }), 'bad-condition', 'list');
+  assert.deepEqual(codes(feat((g) => { g.steps.extras.min = 3; g.steps.order.optional = true; g.steps.order.maxLength = 200; })), []);
+});
+
+test('bad-translation and missing-translation', () => {
+  const feat = (change) => featureGuide(change);
+  const words = (g) => g.translations.eo;
+  expect(feat((g) => { g.translations = []; }), 'bad-translation', '');
+  expect(feat((g) => { g.translations.en = { name: 'English' }; }), 'bad-translation', '', /own language/);
+  expect(feat((g) => { g.translations['not a code'] = { name: 'X' }; }), 'bad-translation', '', /language code/);
+  expect(feat((g) => { g.translations.yy = 'words'; }), 'bad-translation', '');
+  expect(feat((g) => { g.languageName = ''; }), 'bad-translation', '', /languageName/);
+  expect(feat((g) => { words(g).title = 5; }), 'bad-translation', '', /"title" must be text/);
+  expect(feat((g) => { words(g).steps = []; }), 'bad-translation', '');
+  expect(feat((g) => { words(g).steps.gone = { title: 'X' }; }), 'bad-translation', '', /"gone" does not exist/);
+  expect(feat((g) => { words(g).steps.who = 'X'; }), 'bad-translation', 'who');
+  expect(feat((g) => { words(g).steps.who.title = ['X']; }), 'bad-translation', 'who');
+  expect(feat((g) => { words(g).steps.who.options.maybe = { label: 'X' }; }), 'bad-translation', 'who', /options\.maybe/);
+  expect(feat((g) => { words(g).steps.who.options = ['ME']; }), 'bad-translation', 'who');
+  expect(feat((g) => { words(g).steps.who.options.me = 'ME'; }), 'bad-translation', 'who');
+  expect(feat((g) => { words(g).steps.who.options.me.label = 1; }), 'bad-translation', 'who');
+  expect(feat((g) => { words(g).steps.who.list = ['One']; }), 'bad-translation', 'who', /1 lines but the step has 0/);
+  expect(feat((g) => { words(g).steps.help.links = 'Site'; }), 'bad-translation', 'help');
+  // A translation cannot change where an answer leads, or anything else that is not words.
+  expect(feat((g) => { words(g).steps.who.options.me.next = 'list'; }), 'unknown-field', 'who', /options\.me\.next/);
+  expect(feat((g) => { words(g).steps.who.type = 'end'; }), 'unknown-field', 'who');
+  expect(feat((g) => { words(g).start = 'list'; }), 'unknown-field', '');
+  expect(feat((g) => { delete words(g).name; }), 'missing-translation', '', /add "name"/);
+  expect(feat((g) => { delete words(g).steps.extras; delete words(g).title; }), 'missing-translation', '', /the guide title, extras \(5\)/);
+  expect(feat((g) => { g.translations.pt = { name: 'Other' }; }), 'missing-translation', '', /pt: .*who \(3\)/);
+});
+
 test('the checker never crashes on odd input', () => {
   const odd = [null, 1, 'x', [], {}, [null], { type: 'date' }, true];
   for (const x of odd) {
     checkGuide(x);
     checkGuide({ steps: x });
-    for (const key of ['options', 'rules', 'items', 'links', 'image', 'type', 'title', 'list', 'min', 'decimals', 'next']) {
-      for (const type of ['question', 'instruction', 'date', 'number', 'checklist', 'support', 'end']) {
+    for (const key of ['options', 'rules', 'items', 'links', 'image', 'type', 'title', 'list', 'min', 'decimals', 'next', 'maxLength', 'optional']) {
+      for (const type of STEP_TYPES) {
         checkGuide(small((g) => { g.steps.a = { type, title: 'A', rules: [x], options: [x], items: [x], [key]: x }; g.support = x; }));
+        checkGuide(featureGuide((g) => { g.translations.eo.steps.who = { options: x, rules: x, items: x, list: x, links: x, [key]: x }; g.translations.yy = x; }));
+        checkGuide(featureGuide((g) => { g.translations.eo.steps = x; }));
+        checkGuide(featureGuide((g) => { g.translations = x; }));
       }
     }
   }
