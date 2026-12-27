@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>guidetree docs: overview</title>
+<meta name="description" content="What guidetree is, who it is for, what it can do and how the parts fit together.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree</a>
+<nav aria-label="Site"><a href="../">Demo</a><a href="../editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
+</header>
+<div class="doc">
+<nav class="tabs" aria-label="Docs"><a href="index.html" aria-current="page">Overview</a><a href="guide-format.html">Guide format</a><a href="embedding.html">Embedding and JavaScript</a><a href="checks.html">Command line and checks</a></nav>
+<main id="main">
+
+<div class="two">
+<div>
+<h1>A few questions, then the answer</h1>
+<p class="lead">guidetree is a small widget for your website. It walks a customer through a few questions to a fix, a decision or a checklist. You write the steps in one JSON file. There is no server.</p>
+<h2>Who it is for</h2>
+<p>Shops, service desks, clubs and small support teams that answer the same questions again and again:</p>
+<ul>
+<li>"My Wi-Fi is not working."</li>
+<li>"Is this still under warranty?"</li>
+<li>"What do I need to bring?"</li>
+</ul>
+<p>Whoever looks after the website adds one script tag. Whoever knows the policy writes the guide, in the <a href="../editor/">editor</a> or as JSON.</p>
+<h2>Three kinds of guide</h2>
+<div class="scroll wide" tabindex="0" role="region" aria-label="Table 1: Kind, Example, What the customer gets"><table><thead><tr><th scope="col">Kind</th><th scope="col">Example</th><th scope="col">What the customer gets</th></tr></thead><tbody><tr><td>Troubleshooter</td><td>Wi-Fi not working</td><td>A fix, or a message to support that lists what they already tried</td></tr><tr><td>Eligibility check</td><td>Is my appliance under warranty?</td><td>A result, with the rule that decided it</td></tr><tr><td>Checklist</td><td>What to bring to join a club</td><td>A list they can tick, print or share on WhatsApp</td></tr></tbody></table></div>
+</div>
+<div>
+<h2 class="top">Try it</h2>
+<p>This is the real widget, running a sample guide from this site.</p>
+<script src="../dist/guidetree.min.js" data-guide="../samples/wifi.json" data-resume="off" data-links="off" defer></script>
+<p class="after"><a href="../">More samples</a>, including one in Hindi.</p>
+</div>
+</div>
+
+<h2>What it can do</h2>
+<ul class="cards">
+<li><b>For the customer</b>Go back, start again, carry on later, copy a link to a step, see why a result was given, tick, print or share a checklist, and send support a summary of what was tried. All of it works from the keyboard and with a screen reader.</li>
+<li><b>For the guide writer</b>A visual editor with a tree, a live preview and undo. A checker that finds dead ends, loops, gaps in date or number rules and missing images. Date rules that count calendar days in a set time zone.</li>
+<li><b>For the website</b>One script tag, 35.3 KB minified, no dependencies. Styles stay inside a shadow root. English and Hindi interface text. No tracking, and no requests apart from the guide and its images.</li>
+</ul>
+
+<h2>How the parts fit</h2>
+<ol class="flow">
+<li><b>Write</b>Make the guide in the editor, or write the JSON file by hand. See <a href="guide-format.html">Guide format</a>.</li>
+<li><b>Check</b>The editor checks as you type. The command line tool runs the same checks in CI. See <a href="checks.html">Command line and checks</a>.</li>
+<li><b>Publish</b>Put the guide file and <code>guidetree.min.js</code> on your site and add one script tag. See <a href="embedding.html">Embedding</a>.</li>
+<li><b>Use</b>The widget runs in the customer's browser. Answers and progress stay there.</li>
+</ol>
+
+<h2>Quick start</h2>
+<ol>
+<li>Open the <a href="../editor/">editor</a>, make a guide and choose <b>Use this guide</b> to download it.</li>
+<li>Copy <a href="../dist/guidetree.min.js" download>guidetree.min.js</a> to your site, next to the guide.</li>
+<li>Add this where the guide should appear:</li>
+</ol>
+<pre tabindex="0"><code>&lt;script src=&quot;guidetree.min.js&quot; data-guide=&quot;wifi.json&quot; defer&gt;&lt;/script&gt;</code></pre>
+
+<h2>What is real and what is a stand-in</h2>
+<ul>
+<li>There is no server and no account. Nothing a customer types leaves their browser unless they choose to send it.</li>
+<li>"Send on WhatsApp" and "Send by email" are ordinary links that open the customer's own app with the text filled in. guidetree does not send messages and is not connected to any messaging or help desk service.</li>
+<li>An eligibility result is worked out from what the customer typed. It is not looked up in an order system, so confirm it before you act on it.</li>
+<li>The sample companies, the club, the phone number and the policies are invented.</li>
+<li>The Hindi interface text is a first draft that still needs a native speaker's review.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>Your guide file is public to anyone who can open the page. Do not put private policy notes in it.</li>
+<li>Progress is saved unencrypted in the customer's browser. Turn it off for sensitive questions or shared computers.</li>
+<li>Tested in Chrome only so far. It should work in recent versions of Safari and Firefox.</li>
+<li>It has not been tested by people who use screen readers. Automated checks do not find everything.</li>
+</ul>
+
+</main>
+<footer>guidetree is open source under the MIT licence. These pages describe version 0.1.1. The companies, the club and the contact details in the examples are made up.</footer>
+</div>
+</body>
+</html>

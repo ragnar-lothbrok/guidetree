@@ -2,7 +2,9 @@
 
 A small widget that walks a customer through a few questions to a fix, a decision or a checklist. You write the steps in one JSON file. There is no server, and it has no dependencies.
 
-**[Try the samples](https://ragnar-lothbrok.github.io/guidetree/)** · **[Open the editor](https://ragnar-lothbrok.github.io/guidetree/editor/)**
+It is for shops, service desks, clubs and small support teams that answer the same questions again and again: "my Wi-Fi is down", "is this still under warranty?", "what do I need to bring?". Whoever looks after the website adds one script tag. Whoever knows the policy writes the guide, in the editor or as JSON.
+
+**[Try the samples](https://ragnar-lothbrok.github.io/guidetree/)** · **[Open the editor](https://ragnar-lothbrok.github.io/guidetree/editor/)** · **[Read the docs](https://ragnar-lothbrok.github.io/guidetree/docs/)**
 
 The same engine runs three kinds of guide:
 
@@ -12,7 +14,40 @@ The same engine runs three kinds of guide:
 | Eligibility check | Is my appliance under warranty? | A result, with the rule that decided it |
 | Checklist | What to bring to join a club | A list they can tick, print or share on WhatsApp |
 
-Customers can go back, start again, close the page and carry on later, and copy a link to a step.
+## Features
+
+For the customer:
+
+- Go back, start again, or jump back to any earlier answer.
+- Close the page and carry on later from the same step.
+- Copy a link to a step.
+- See which rule decided an eligibility result, in plain words.
+- Tick a checklist, print it, or share it on WhatsApp.
+- Press "Still stuck?" to get a short message for support that lists what they already tried.
+- Use everything from the keyboard or with a screen reader.
+
+For the person who writes the guide:
+
+- A visual editor that shows the guide as a tree, with a live preview and undo.
+- A checker, in the editor and on the command line, that finds dead ends, loops, gaps in date or number rules, missing images and more.
+- Date rules that count calendar days, with a set time zone, so leap days and clock changes do not move a deadline.
+- Rules are plain data. Nothing in a guide is run as code, and all text is shown as text.
+
+For the website:
+
+- One script tag, or one HTML file with everything inside.
+- 35.3 KB minified, about 13.6 KB gzipped, with no dependencies.
+- Styles stay inside a shadow root, in light or dark, with your accent colour.
+- English and Hindi interface text, and a simple file format for more languages.
+- No tracking and no network requests, apart from loading the guide and its images.
+
+## Requirements
+
+- To use the widget: a place to host two static files. Any web host works.
+- To check guides on the command line or in CI: Node.js 20.10 or newer.
+- To work on guidetree itself: Node.js (developed and tested with version 24), npm, and Google Chrome for one test. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+There is no configuration file and no environment variable. Everything is set in the guide file, or with the attributes and options below.
 
 ## Quick start
 
@@ -122,7 +157,7 @@ This makes one HTML file that you can put on any host. Images stay separate unle
   "timeZone": "Asia/Kolkata",
   "start": "bought",
   "stuck": "help",
-  "support": { "whatsapp": "910000000000", "email": "help@shop.example" },
+  "support": { "whatsapp": "910000000000" },
   "steps": {
     "bought": {
       "type": "date",
@@ -234,6 +269,14 @@ Everything works from the keyboard. Each new step moves focus to its heading, so
 - Checked in Chromium only so far. It should work in recent versions of Safari and Firefox. Printing from inside another app's browser may not work.
 - Image files on other sites, and addresses that start with `/`, are not checked by the command line tool.
 
+## What is real and what is a stand-in
+
+- There is no server and no account. Nothing a customer types leaves their browser unless they choose to send it.
+- "Send on WhatsApp" and "Send by email" are ordinary links that open the customer's own app with the text filled in. guidetree does not send messages and has no connection to any messaging or help desk service.
+- An eligibility result is worked out from what the customer typed. It is not looked up in an order system.
+- The sample companies, the club, the phone number and the policies are invented.
+- The Hindi interface text is a first draft that still needs a native speaker's review.
+
 ## Is there something similar?
 
 [html-decision-tree](https://github.com/zorkow/html-decision-tree) is an accessible library that shows a decision tree from JSON, and its README says it was tested with the major screen readers. If you only need yes/no and multiple choice questions, look at it first. guidetree adds date and number rules, checklists, saved progress, support messages, a checker and an editor. It shares no code with it.
@@ -241,15 +284,28 @@ Everything works from the keyboard. Each new step moves focus to its heading, so
 ## Work on it
 
 ```sh
+git clone https://github.com/ragnar-lothbrok/guidetree
+cd guidetree
 npm ci
-npm run build   # writes dist/
-npm test        # needs the build, and Chrome for the contrast test
-npm run serve   # http://127.0.0.1:4717
+npm run build             # writes dist/
+npm test                  # every test suite; needs the build, and Chrome for one test
+npm run check -- --strict # runs the checker on the samples
+npm run serve             # the site, at http://127.0.0.1:4717
 ```
 
-The rules, the session and the checker are in `src/` and do not touch the page. `src/widget.js` draws the widget and `editor/` holds the editor. `dist/` is committed, and CI checks that it matches the source.
+| Folder | What is in it |
+| --- | --- |
+| `src/` | The rules, the session and the checker (no page code), plus `widget.js`, which draws the widget |
+| `src/lang/` | Interface text, one file for each language |
+| `editor/` | The visual editor |
+| `bin/` | The command line tool |
+| `samples/` | Four invented guides and their images |
+| `docs/` | The documentation pages |
+| `test/` | Seven test suites, listed in [CONTRIBUTING.md](CONTRIBUTING.md) |
+| `dist/` | The built files. They are committed, and CI checks that they match the source |
+| `index.html`, `play.html` | The demo page, and a page that shows any guide on this site full screen |
 
-guidetree.min.js is 35.3 KB, or 13.4 KB gzipped, with both languages inside.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to propose a change.
 
 ## Licence
 

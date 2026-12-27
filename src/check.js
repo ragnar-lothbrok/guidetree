@@ -30,9 +30,9 @@ export const CHECKS = {
   'unknown-field': 'warning',
 };
 
-const GUIDE_FIELDS = ['guidetree', '$schema', 'id', 'title', 'intro', 'kind', 'language', 'timeZone', 'start', 'stuck', 'note', 'support', 'steps'];
+export const GUIDE_FIELDS = ['guidetree', '$schema', 'id', 'title', 'intro', 'kind', 'language', 'timeZone', 'start', 'stuck', 'note', 'support', 'steps'];
 const COMMON = ['type', 'title', 'text', 'image', 'comment'];
-const STEP_FIELDS = {
+export const STEP_FIELDS = {
   question: [...COMMON, 'options'],
   instruction: [...COMMON, 'list', 'options', 'next'],
   date: [...COMMON, 'label', 'min', 'max', 'allowFuture', 'rules'],
@@ -41,8 +41,9 @@ const STEP_FIELDS = {
   support: [...COMMON, 'links'],
   end: [...COMMON, 'outcome', 'links'],
 };
-const RULE_FIELDS = ['id', 'next', 'rule', 'reason', 'otherwise', 'comment'];
-const FIELDS = {
+export const SUPPORT_FIELDS = ['whatsapp', 'email', 'phone'];
+export const RULE_FIELDS = ['id', 'next', 'rule', 'reason', 'otherwise', 'comment'];
+export const FIELDS = {
   options: ['id', 'label', 'note', 'next', 'rule', 'reason', 'comment'],
   items: ['id', 'label', 'note', 'optional', 'link', 'showIf', 'comment'],
   links: ['label', 'url', 'comment'],
@@ -124,7 +125,7 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
   unknown(guide, GUIDE_FIELDS, '', '');
 
   const support = isObject(guide.support) ? guide.support : {};
-  unknown(support, ['whatsapp', 'email', 'phone'], '', 'support.');
+  unknown(support, SUPPORT_FIELDS, '', 'support.');
   if (support.whatsapp !== undefined && !phoneDigits(support.whatsapp)) {
     report('bad-contact', '', 'The WhatsApp number must include the country code, for example 910000000000.', 'support.whatsapp');
   }
