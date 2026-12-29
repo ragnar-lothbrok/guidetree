@@ -45,6 +45,302 @@ For the website:
 - English and Hindi interface text, and a simple file format for more languages. The layout turns right to left for languages that need it.
 - No tracking and no network requests, apart from loading the guide and its images.
 
+## Architecture and design
+
+guidetree has no server and no database. Everything runs in the browser, or on the guide writer's own machine. The diagrams below are drawn from the code as it is today.
+
+### Architecture
+
+```mermaid
+flowchart TB
+  subgraph writer["Guide writer's machine"]
+    md["Markdown outline (.md)"]
+    cli["Command line tool"]
+    json["Guide file (.json)"]
+  end
+
+  subgraph editorTab["Guide writer's browser"]
+    editor["Visual editor"]
+    draft[("localStorage: editor draft")]
+  end
+
+  subgraph host["Any static web host"]
+    hostedGuide["Guide file and images"]
+    script["guidetree.min.js"]
+    onePage["Standalone page (one .html)"]
+  end
+
+  subgraph customer["Customer's browser"]
+    embed["Embed script"]
+    widget["Widget in a shadow root"]
+    session["Session"]
+    saved[("localStorage: saved progress")]
+  end
+
+  apps["Customer's own WhatsApp, mail or phone app"]
+
+  md -->|convert| cli
+  cli -->|writes| json
+  json -->|check| cli
+  cli -->|page| onePage
+  editor <-->|open and download| json
+  editor <--> draft
+  json -->|uploaded by the writer| hostedGuide
+  script -->|loaded by a script tag| embed
+  embed --> widget
+  hostedGuide -->|fetched once| widget
+  widget <--> session
+  widget <--> saved
+  widget -.->|link the customer chooses to press| apps
+```
+
+Nothing a customer answers is sent anywhere by guidetree. The only requests the widget makes are for the guide file, its images and an optional language file. A support message leaves the browser only when the customer presses a WhatsApp, mail or phone link, and then it goes through their own app.
+
+| Part | What it does | Code |
+| --- | --- | --- |
+| Embed script | Finds `data-guide` attributes, loads an optional language file and mounts the widget. Sets `window.guidetree` | `src/embed.js`, built to `dist/guidetree.min.js` |
+| Widget | Draws each step inside a shadow root, handles the keyboard and focus, saves and resumes progress, builds the share and support links | `src/widget.js`, `src/style.css`, `src/dom.js` |
+| Session | Walks one customer through one guide: answers, back, restart, resume, checklist ticks. No page code | `src/session.js` |
+| Rules | Turn date and number rules into ranges of whole numbers, and count calendar days | `src/ranges.js`, `src/dates.js` |
+| Guide reader | Safe ways to read a guide that may be half written: steps, exits, safe links and images | `src/guide.js` |
+| Translations | Pick a language and swap in its words, without touching steps or rules | `src/translate.js` |
+| Interface text | The words on buttons and messages, in English and Hindi, and `addLanguage` | `src/strings.js`, `src/lang/` |
+| Summaries | Plain text for support messages, checklists, WhatsApp and mail links | `src/summary.js` |
+| Checker | The 21 checks, used by the editor and the command line tool | `src/check.js`, `src/json.js` |
+| Markdown outline | Reads an outline and makes the guide object | `src/markdown.js` |
+| Standalone page | Puts a guide and the widget into one HTML file | `src/page.js` |
+| Command line tool | `check`, `page` and `convert` | `bin/guidetree.js` |
+| Visual editor | Tree, form, live preview, checks as you type, undo, download | `editor/`, built to `dist/editor.min.js` |
+| Demo site and docs | The demo page, a full page player and the docs pages, served by GitHub Pages from the repository | `index.html`, `play.html`, `docs/`, `samples/` |
+| Build | Bundles the three files in `dist/` with esbuild | `scripts/build.js` |
+| CI | Builds, confirms `dist/` matches the source, runs the tests and checks the samples | `.github/workflows/test.yml` |
+
+The session, the rules and the checker are shared. The widget and the checker read date and number rules through the same range code, so they cannot disagree about which rule applies.
+
+### Main flows
+
+A customer answers a step:
+
+```mermaid
+sequenceDiagram
+  actor Customer
+  participant Widget
+  participant Session
+  participant Rules as Rules and dates
+  participant Storage as localStorage
+
+  Customer->>Widget: Opens the page
+  Widget->>Widget: Fetch the guide file, pick the language
+  Widget->>Storage: Read saved progress
+  Widget->>Session: Resume by answering again with the saved answers
+  Session-->>Widget: Session and status (none, same, changed or retype)
+  Widget-->>Customer: Draw the step
+  Customer->>Widget: Chooses an answer or enters a date
+  Widget->>Session: answer(value)
+  Session->>Rules: Which rule covers this value today?
+  Rules-->>Session: The first rule that matches
+  alt the answer is accepted
+    Session-->>Widget: Next step, rule and reason
+    Widget->>Storage: Save progress (typed text left out)
+    Widget-->>Customer: Draw the next step and move focus to its heading
+  else the answer is refused
+    Session-->>Widget: An error code and a limit
+    Widget-->>Customer: Show the error next to the field
+  end
+```
+
+A guide writer checks a guide before it goes live:
+
+```mermaid
+sequenceDiagram
+  actor Writer
+  participant CLI as Command line tool
+  participant Outline as Markdown reader
+  participant Checker
+  participant Files as Files on disk
+
+  Writer->>CLI: guidetree check guide.json or guide.md
+  CLI->>Files: Read the file
+  opt the file is a Markdown outline
+    CLI->>Outline: fromMarkdown(source)
+    Outline-->>CLI: Guide object, and lines it could not read
+  end
+  CLI->>Checker: checkGuide(guide)
+  Checker->>Checker: Fields, exits, loops, steps nothing leads to
+  Checker->>Checker: Gaps in date rules, tested on several days
+  Checker-->>CLI: Problems, each an error or a warning
+  CLI->>Checker: checkImages(guide)
+  Checker->>Files: Does each image file exist?
+  CLI-->>Writer: The list of problems and exit code 0, 1 or 2
+```
+
+### Data model
+
+There is no database. The data is one guide file, written by the guide writer, and one small record of progress in each customer's browser.
+
+```mermaid
+erDiagram
+  GUIDE ||--|{ STEP : "steps, by name"
+  GUIDE ||--o| SUPPORT : support
+  GUIDE ||--o{ TRANSLATION : "translations, by language"
+  STEP ||--o{ OPTION : options
+  STEP ||--o{ RULE : rules
+  STEP ||--o{ ITEM : items
+  STEP ||--o{ LINK : links
+  STEP ||--o| IMAGE : image
+  ITEM ||--o{ CONDITION : showIf
+  OPTION }o--|| STEP : next
+  RULE }o--|| STEP : next
+  CONDITION }o--|| STEP : step
+  TRANSLATION ||--o{ STEP : "words for"
+  SAVED_PROGRESS }o--|| GUIDE : "id"
+  SAVED_PROGRESS ||--o{ HISTORY_ENTRY : history
+  HISTORY_ENTRY }o--|| STEP : step
+  EDITOR_DRAFT ||--|| GUIDE : guide
+
+  GUIDE {
+    number guidetree "format version, always 1"
+    string id PK
+    string kind "troubleshooter, eligibility or checklist"
+    string title
+    string language
+    string languageName
+    string timeZone
+    string start FK "first step"
+    string stuck FK "step behind Still stuck"
+    string intro
+    string note
+  }
+  SUPPORT {
+    string whatsapp
+    string email
+    string phone
+  }
+  STEP {
+    string name PK "the key in steps"
+    string type "one of nine types"
+    string title
+    string text
+    string next FK "instruction, multiple, text"
+    string label
+    string unit
+    string min
+    string max
+    number decimals
+    boolean allowFuture
+    number maxLength
+    boolean optional
+    string outcome "good, bad or info"
+    list list "numbered actions"
+    string comment
+  }
+  OPTION {
+    string id PK
+    string label
+    string note
+    string next FK "not in a multiple step"
+    string rule
+    string reason
+  }
+  RULE {
+    string id PK
+    string next FK
+    string rule
+    string reason
+    number withinDays "also Months, Years"
+    number olderThanDays "also Months, Years"
+    date onOrAfter
+    date onOrBefore
+    boolean future
+    number min
+    number max
+    number above
+    number below
+    boolean otherwise
+  }
+  ITEM {
+    string id PK
+    string label
+    string note
+    boolean optional
+    string link
+  }
+  CONDITION {
+    string step FK
+    list is "ids of options or rules"
+  }
+  LINK {
+    string label
+    string url
+  }
+  IMAGE {
+    string src
+    string alt
+  }
+  TRANSLATION {
+    string language PK "the key in translations"
+    string name
+    string title
+    string intro
+    string note
+    object steps "words only, by step and by id"
+  }
+  SAVED_PROGRESS {
+    number v "save format version, 1"
+    string id FK "guide id"
+    string from "step the walk began at"
+    string current "step on screen"
+    number savedAt "time in milliseconds"
+    object ticks "step and item id, true"
+  }
+  HISTORY_ENTRY {
+    string step FK
+    string wording "short code of the words of the step"
+    string value "empty for typed text"
+    string next
+    boolean stuck
+  }
+  EDITOR_DRAFT {
+    object guide
+    string base "address that images start from"
+  }
+```
+
+`GUIDE` and everything under it is one JSON file. A step uses only the fields of its type: for example only a `date` or `number` step has rules, and only a `checklist` has items. [The docs](https://ragnar-lothbrok.github.io/guidetree/docs/guide-format.html) list which fields belong to which type.
+
+Where state is kept:
+
+| State | Where | Notes |
+| --- | --- | --- |
+| The guide | A JSON file on your web host, or inside a standalone page | Read once when the widget opens. Never written by the widget |
+| Saved progress | The customer's `localStorage`, under `guidetree:` followed by the guide id | Answers chosen, dates and numbers entered, ticks, and the time. Ignored after 30 days, or `resumeDays`. Not written when `resume` is off |
+| Typed answers, and the language picked with a language button | Memory only | Gone when the page is closed |
+| A link to a step | The address, as `#guidetree=` then the guide id, a slash and the step name | Holds no answers |
+| The editor's draft | The guide writer's `localStorage`, under `guidetree-editor` | The guide being edited and the address its images start from |
+
+Files read and written:
+
+| File | Read by | Written by |
+| --- | --- | --- |
+| Guide, `.json` | Widget, editor, command line tool | Editor (download), `guidetree convert`, or by hand |
+| Markdown outline, `.md` | Command line tool, editor | By hand |
+| Language file, `.json` with `language`, `name` and `strings` | Embed script (`data-words`), `addLanguage` | By hand |
+| Standalone page, `.html` | Any browser | `guidetree page`, editor |
+| Images | Widget. The checker only looks whether they exist | Not written |
+
+### Design decisions
+
+- **No server and no database.** A guide is a static file, so it can be hosted anywhere, and no answers are collected.
+- **Rules are data, never code.** A guide cannot run anything: there is no `eval`, and all text goes into the page as text nodes. A guide file from someone else is safe to open.
+- **Dates are whole calendar days, not times.** "Within 30 days" then means the same thing in every time zone and across a clock change. "Today" comes from the guide's `timeZone`.
+- **One range code for the widget and the checker.** Both turn a rule into a range of whole numbers, so a gap the checker cannot see cannot exist in the widget.
+- **Saved progress is replayed, not trusted.** On a return visit the saved answers are answered again against the current guide and today's date. If the guide was edited or a deadline has passed, the customer stops at the last step that still holds.
+- **Links cannot skip rules.** A link to a step opens the first step instead when the guide is an eligibility check, or when a later checklist depends on earlier answers.
+- **Typed text is never stored.** It is kept in memory for the support message only.
+- **Translations hold words only.** Steps, rules and addresses exist once, so two languages can never follow different rules.
+- **The widget lives in a shadow root.** The page's styles do not leak in, the widget's styles do not leak out, and it works under a strict content security policy.
+- **The built files are committed.** A site can use `dist/guidetree.min.js` without a build step, and CI fails if it does not match the source.
+
 ## Requirements
 
 - To use the widget: a place to host two static files. Any web host works.
