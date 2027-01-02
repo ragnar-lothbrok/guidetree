@@ -90,8 +90,12 @@ export function fromMarkdown(source) {
     if (/^#{3,}/.test(line)) { complain(i, 'Headings below ## are not used. Write the words as plain text.'); return; }
 
     // Lines indented under a bullet describe that answer, rule or item.
-    if (part && /^\s{2,}\S/.test(full) && (m = /^([a-z ]+?)\s*:\s*(.*)$/i.exec(line)) && PART_KEYS.includes(m[1].toLowerCase())) {
-      part.more[m[1].toLowerCase()] = { value: m[2].trim(), line: i };
+    if (part && /^(\s{2,}|\t)\S/.test(full) && !/^([-*]|\d+[.)])\s/.test(line)) {
+      m = /^([a-z ]+?)\s*:\s*(.+)$/i.exec(line);
+      const key = m && m[1].toLowerCase();
+      if (!PART_KEYS.includes(key)) complain(i, `This indented line is not understood. Under an answer, rule or item, use one of: ${PART_KEYS.join(', ')}.`);
+      else if (part.more.some((x) => x.key === key) && key !== 'only if') complain(i, `"${key}" is written twice for the same line.`);
+      else part.more.push({ key, value: m[2].trim(), line: i });
       return;
     }
 
@@ -100,7 +104,7 @@ export function fromMarkdown(source) {
       if (!step) { complain(i, 'A list must be inside a step.'); return; }
       const box = /^\[( |x|X)?\]\s+(.+)$/.exec(m[1]);
       const arrow = /^(.*\S)\s*(?:->|→)\s*([A-Za-z0-9_-]+)$/.exec(box ? '' : m[1]);
-      part = { line: i, more: {}, item: !!box, label: (box ? box[2] : arrow ? arrow[1] : m[1]).trim(), next: arrow ? arrow[2] : undefined };
+      part = { line: i, more: [], item: !!box, label: (box ? box[2] : arrow ? arrow[1] : m[1]).trim(), next: arrow ? arrow[2] : undefined };
       step.bullets.push(part);
       return;
     }
@@ -166,20 +170,28 @@ export function fromMarkdown(source) {
     const isRule = d.type === 'date' || d.type === 'number';
     const taken = new Set();
     const name = (b, fallback) => {
-      let id = b.more.id?.value || fallback;
+      const own = b.more.find((x) => x.key === 'id');
+      let id = own?.value || fallback;
+      if (own && taken.has(id)) complain(own.line, `The id "${id}" is used twice in this step.`);
       for (let n = 2; taken.has(id); n++) id = `${fallback}-${n}`;
       taken.add(id);
       return id;
     };
     const extra = (b, target, allowed) => {
-      for (const [key, { value, line }] of Object.entries(b.more)) {
+      for (const { key, value, line } of b.more) {
         if (key === 'id') continue;
         if (!allowed.includes(key)) { complain(line, `"${key}" cannot be used here.`); continue; }
-        if (key === 'optional') { if (yes(value)) target.optional = true; continue; }
+        if (key === 'optional') {
+          if (yes(value)) target.optional = true;
+          else if (!no(value)) complain(line, 'Write "optional: yes" or leave the line out.');
+          continue;
+        }
         if (key === 'only if') {
           const c = /^([A-Za-z0-9_-]+) is (.+)$/.exec(value);
           if (!c) { complain(line, 'Write the condition as "only if: step is answer", or "step is answer, other answer".'); continue; }
-          target.showIf = { step: c[1], is: c[2].split(',').map((x) => x.trim()).filter(Boolean) };
+          const condition = { step: c[1], is: c[2].split(',').map((x) => x.trim()).filter(Boolean) };
+          // Several "only if" lines: all of them must be true.
+          target.showIf = target.showIf ? [target.showIf, condition].flat() : condition;
           continue;
         }
         target[key] = value;

@@ -285,3 +285,74 @@ test('CLI: convert writes the JSON, and check and page read Markdown too', (cont
   assert.match(checked.stdout, /bad-format +Line 4:/);
   assert.match(cli('page', 'samples/printer.md').stdout, /<title>Printer will not print<\/title>/);
 });
+
+test('someone who got stuck at a text step without typing comes back to the support step', () => {
+  const s = start();
+  s.answer('me');
+  s.stuck();
+  const { session, status } = Session.resume(featureGuide(), JSON.parse(JSON.stringify(s.save())), { now });
+  assert.deepEqual([status, session.current], ['same', 'help']);
+});
+
+test('a long support message keeps the typed answer and drops other old steps', () => {
+  const guide = featureGuide((g) => {
+    g.steps.loop = { type: 'instruction', title: 'A long instruction '.repeat(8), next: 'loop' };
+    g.steps.order.next = 'loop';
+  });
+  const s = start(guide);
+  s.answer('me'); s.answer(SECRET);
+  for (let i = 0; i < 20; i++) s.answer('');
+  s.stuck();
+  const message = supportText(s, t);
+  assert.ok(message.length <= 1500);
+  assert.match(message, new RegExp(`:\\n\\n2\\. What is your order number\\? ${SECRET}\\n…\\n`));
+  assert.doesNotMatch(message, /Who is it for/);
+  assert.match(message, /23\. .*Got stuck here$/);
+});
+
+test('a link that opens past a text step: the support message says the answer is missing', () => {
+  const guide = featureGuide((g) => { g.steps.list.items = [{ id: 'form', label: 'Form' }]; });
+  const s = start(guide, { from: 'extras' });
+  assert.equal(s.current, 'extras');
+  s.answer('bag'); s.stuck();
+  assert.match(supportText(s, t), /:\n\nWhat is your order number\? Not given\n1\. What do you need\? A bag/);
+  const whole = start(guide);
+  whole.answer('me'); whole.stuck();
+  assert.doesNotMatch(supportText(whole, t), /Not given/, 'not when the customer walked from the first step');
+  const before = start(guide, { from: 'order' });
+  before.stuck();
+  assert.doesNotMatch(supportText(before, t), /Not given/, 'not for the step the link opened');
+});
+
+test('Markdown: several conditions, and indented lines with mistakes', () => {
+  const two = fromMarkdown('# T\n## a: A\n- [ ] x\n  only if: p is q\n  only if: r is s, t\n');
+  assert.deepEqual(two.problems, []);
+  assert.deepEqual(two.guide.steps.a.items[0].showIf, [{ step: 'p', is: ['q'] }, { step: 'r', is: ['s', 't'] }]);
+  const message = (source) => fromMarkdown(source).problems.map((p) => `${p.line}: ${p.message}`).join('\n');
+  assert.match(message('# T\n## a: A\n- Yes -> a\n  nte: small print\n'), /^4: This indented line is not understood/);
+  assert.match(message('# T\n## a: A\n- Yes -> a\n  id: k\n- No -> a\n  id: k\n'), /^6: The id "k" is used twice/);
+  assert.match(message('# T\n## a: A\n- Yes -> a\n  note: one\n  note: two\n'), /^5: "note" is written twice/);
+  assert.match(message('# T\n## a: A\n- [ ] x\n  optional: maybe\n'), /^4: Write "optional: yes"/);
+});
+
+test('CLI: converting again keeps the translations in the JSON file', (context) => {
+  const dir = mkdtempSync(join(tmpdir(), 'guidetree-keep-'));
+  context.after(() => rmSync(dir, { recursive: true }));
+  const out = join(dir, 'g.json');
+  const source = join(dir, 'g.md');
+  const write = (id) => writeFileSync(source, `# T\nid: ${id}\nkind: troubleshooter\n## a: A\n- Yes -> b\n## b: B\n`);
+  const convert = () => spawnSync(process.execPath, ['bin/guidetree.js', 'convert', source, out], { encoding: 'utf8' });
+  write('t');
+  assert.equal(convert().status, 0);
+  const translations = { eo: { name: 'Testish', title: 'TT', steps: { a: { title: 'AA', options: { yes: { label: 'YES' } } }, b: { title: 'BB' } } } };
+  writeFileSync(out, JSON.stringify({ ...JSON.parse(readFileSync(out, 'utf8')), translations, languageName: 'English' }));
+  const again = convert();
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stderr, /kept its translations: eo/);
+  const made = JSON.parse(readFileSync(out, 'utf8'));
+  assert.deepEqual(made.translations, translations);
+  assert.equal(made.languageName, 'English');
+  write('other');
+  convert();
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).translations, undefined, 'but not from a different guide');
+});

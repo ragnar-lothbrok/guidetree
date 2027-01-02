@@ -19,7 +19,8 @@ const HELP = `guidetree: check guides and make standalone pages
 
   guidetree convert <guide.md> [output.json]
       Turns a guide written as a Markdown outline into the JSON file,
-      then checks it. "check" and "page" also read .md files directly.
+      then checks it. Translations already in the JSON file are kept.
+      "check" and "page" also read .md files directly.
       Exit code: 0 written, 1 the outline or the guide has errors, 2 not read.
 `;
 
@@ -92,10 +93,22 @@ function page() {
   if (files[1]) { writeFileSync(files[1], html); console.log(`Wrote ${files[1]}`); } else process.stdout.write(html);
 }
 
+/** An outline has no translations. If the JSON file already has some, converting again must not lose them. */
+function keepTranslations(guide, file) {
+  if (!file || !existsSync(file)) return [];
+  let old;
+  try { old = parseGuide(readFileSync(file, 'utf8')).guide; } catch { return []; }
+  if (old?.id !== guide.id || typeof old.translations !== 'object' || !old.translations) return [];
+  guide.translations = old.translations;
+  if (guide.languageName === undefined && old.languageName !== undefined) guide.languageName = old.languageName;
+  return Object.keys(old.translations);
+}
+
 function convert() {
   if (!/\.(md|markdown)$/i.test(files[0])) { console.error(`${files[0]}: convert reads a .md file.`); process.exitCode = 2; return; }
   const { guide, error, outline = [] } = read(files[0]);
   if (error) { console.error(`${files[0]}: ${error}`); process.exitCode = 2; return; }
+  const kept = outline.length ? [] : keepTranslations(guide, files[1]);
   const problems = [...outline, ...checkGuide(guide)];
   for (const p of problems) console.error(`  ${p.level.padEnd(7)} ${p.code.padEnd(14)} ${p.step ? `[${p.step}] ` : ''}${p.message}`);
   if (outline.length) {
@@ -104,6 +117,6 @@ function convert() {
     return;
   }
   const json = `${JSON.stringify(guide, null, 2)}\n`;
-  if (files[1]) { writeFileSync(files[1], json); console.error(`Wrote ${files[1]}`); } else process.stdout.write(json);
+  if (files[1]) { writeFileSync(files[1], json); console.error(`Wrote ${files[1]}${kept.length ? `, and kept its translations: ${kept.join(', ')}` : ''}`); } else process.stdout.write(json);
   if (problems.some((p) => p.level === 'error')) process.exitCode = 1;
 }

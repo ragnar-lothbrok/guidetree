@@ -1,21 +1,77 @@
-// Runs axe in a real Chrome, because colour contrast cannot be measured in a simulated page.
+// Runs in real browsers: colour contrast, layout, storage and page loads cannot be checked in a simulated page.
+// Chrome is the installed one. Firefox and WebKit (the engine of Safari) come from "npx playwright-core install firefox webkit".
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import axe from 'axe-core';
-import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+import { chromium, firefox, webkit } from 'playwright-core';
 import { STEP_TYPES } from '../src/guide.js';
 import { featureGuide, sample } from './helpers.js';
 
-test('axe, with colour contrast, on every type of step in light and dark with three accents', async (t) => {
-  let browser;
+const launch = { Chrome: () => chromium.launch({ channel: 'chrome' }), Firefox: () => firefox.launch(), WebKit: () => webkit.launch() };
+
+async function open(name, t) {
   try {
-    browser = await chromium.launch({ channel: 'chrome' });
+    const browser = await launch[name]();
+    t.after(() => browser.close());
+    return browser;
   } catch (error) {
     if (process.env.CI) throw error;
-    t.skip('Chrome is not installed');
-    return;
+    t.skip(`${name} is not installed`);
+    return null;
   }
-  t.after(() => browser.close());
+}
+
+for (const name of Object.keys(launch)) {
+  test(`${name}: a customer types, ticks, leaves, comes back and asks for help`, async (t) => {
+    const browser = await open(name, t);
+    if (!browser) return;
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'en-GB' });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const files = {
+      '/': ['text/html', '<!doctype html><html lang="en"><title>Shop</title><h1>Help</h1><script src="/guidetree.min.js" data-guide="/printer.json"></script></html>'],
+      '/guidetree.min.js': ['text/javascript', readFileSync('dist/guidetree.min.js', 'utf8')],
+      '/printer.json': ['application/json', readFileSync('samples/printer.json', 'utf8')],
+    };
+    const asked = [];
+    // The same strict policy that a careful site would use: no inline styles or scripts.
+    await context.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      asked.push(url.href);
+      const file = url.host === 'shop.example' && files[url.pathname];
+      return file ? route.fulfill({ contentType: file[0], body: file[1], headers: { 'content-security-policy': "default-src 'self'" } }) : route.fulfill({ status: 404, body: '' });
+    });
+    await page.goto('https://shop.example/');
+    await page.getByLabel('Model number').fill('LP-2200');
+    await page.keyboard.press('Enter');
+    await page.getByRole('heading', { name: 'What do you see?' }).waitFor();
+    assert.equal(await page.evaluate(() => document.querySelector('div').shadowRoot.activeElement?.tagName), 'H2', 'focus moves to the new heading');
+    await page.getByLabel('The page comes out blank').check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
+    await page.getByLabel('sheets').fill('100');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    assert.equal(await page.getByRole('checkbox').count(), 4);
+    assert.ok(await page.getByLabel('A photo of the blank page').isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.getByRole('button', { name: 'Still stuck?' }).click();
+    assert.match(await page.getByLabel('Message for support').inputValue(), /LP-2200\n2\. What do you see\? The page comes out blank/);
+    assert.match(await page.getByRole('link', { name: /WhatsApp/ }).getAttribute('href'), /^https:\/\/wa\.me\/910000000000\?text=.*LP-2200/);
+    assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage))).includes('LP-2200'), 'typed text is not stored');
+    await page.reload();
+    await page.getByText('What you typed here was not saved').waitFor();
+    assert.equal(await page.getByLabel('Model number').inputValue(), '');
+    assert.deepEqual(errors, []);
+    const allowed = ['/', '/guidetree.min.js', '/printer.json', '/favicon.ico'].map((p) => `https://shop.example${p}`);
+    assert.deepEqual(asked.filter((u) => !allowed.includes(u)), [], 'nothing else is requested');
+  });
+}
+
+test('axe, with colour contrast, on every type of step in light and dark with three accents', async (t) => {
+  const browser = await open('Chrome', t);
+  if (!browser) return;
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

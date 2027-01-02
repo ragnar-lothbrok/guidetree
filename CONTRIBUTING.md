@@ -6,9 +6,9 @@ Good first changes: a correction to the Hindi text, a new language file, a clear
 
 ## What you need
 
-- Node.js 20.10 or newer. The project is developed and tested with version 24, which is also what CI uses.
+- Node.js 20.10 or newer. The project is developed with version 24, and CI runs the tests on 20 and 24.
 - npm, which comes with Node.js.
-- Google Chrome, for the one test that measures colour contrast. Without Chrome that test is skipped on your machine, and CI still runs it.
+- Google Chrome, for the browser tests. To run them in Firefox and WebKit too, use `npx playwright-core install firefox webkit`. A browser that is missing is skipped on your machine, and CI still runs it.
 
 No account, key or service is needed.
 
@@ -43,8 +43,8 @@ npm run check -- --strict
 | `test/widget.test.js` | The built widget in a simulated page: focus, saved progress, script injection, languages, events |
 | `test/editor.test.js` | The built editor in a simulated page |
 | `test/package.test.js` | Packs and installs the package, then tries every documented import and command; also checks the README example |
-| `test/docs.test.js` | Fails when the docs pages and the code disagree about fields, checks, options or events |
-| `test/chrome.test.js` | Accessibility checks with colour contrast, and the right-to-left layout, in Chrome |
+| `test/docs.test.js` | Fails when the docs pages, the README or the diagrams disagree with the code |
+| `test/browsers.test.js` | A customer's walk through a guide in Chrome, Firefox and WebKit, then accessibility checks with colour contrast and the right-to-left layout in Chrome |
 
 `npm run check -- --strict` runs the checker on the sample guides.
 
@@ -70,6 +70,8 @@ There is no separate lint or type check step. CI runs the build, confirms that `
 - Use logical CSS properties (`margin-inline-start`, not `margin-left`), so that the layout turns around for right-to-left languages. A test checks this.
 - What a customer types at a `text` step must never be written to storage, an address or an event. A test checks the storage.
 - `samples/printer.json` is made from `samples/printer.md`. Change the outline and run `node bin/guidetree.js convert samples/printer.md samples/printer.json`.
+- The diagrams in `docs/diagrams/` are drawn by `scripts/diagrams.js`. Change them there and run `npm run diagrams`. An edit saved in draw.io is overwritten the next time the script runs. A test checks that the files and the data model match the code.
+- The pictures in `docs/images/` come from `node scripts/screenshots.js`, with `npm run serve` running.
 - Write messages and docs in short, plain sentences. Say what to do, not only what is wrong.
 - Commit messages: one short line that says what changed, starting with a verb, for example "Add a checker rule for empty checklists". Commit the rebuilt `dist/` in the same commit as the source change.
 

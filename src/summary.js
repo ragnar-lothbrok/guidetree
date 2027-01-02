@@ -5,7 +5,6 @@ import { fillIn } from './strings.js';
 
 const MAX = 1500; // keeps WhatsApp and mail links to a length that apps accept
 
-/** What the customer did, one numbered line per step. */
 /** The words shown for one answer in the list of answers so far. */
 export function answerLabel(entry, t) {
   if (entry.stuck) return t('stuckHere');
@@ -13,19 +12,23 @@ export function answerLabel(entry, t) {
   return t(entry.typed ? 'notGiven' : entry.picked ? 'noneOfThese' : 'done');
 }
 
-export function pathLines(session, t) {
-  return session.history.map((h) => {
-    const step = getStep(session.guide, h.step);
-    const title = text(step?.title) || h.step;
-    // "What colour is it? Red", but "Restart the router: Done".
-    return `${title}${/[?？؟!।.]$/.test(title) ? '' : ':'} ${answerLabel(h, t)}`;
-  });
+// "What colour is it? Red", but "Restart the router: Done".
+function line(session, id, answer) {
+  const title = text(getStep(session.guide, id)?.title) || id;
+  return `${title}${/[?？؟!।.]$/.test(title) ? '' : ':'} ${answer}`;
 }
+
+/** What the customer did, one line per step. */
+export const pathLines = (session, t) => session.history.map((h) => line(session, h.step, answerLabel(h, t)));
 
 export function supportText(session, t, { title } = {}) {
   const head = fillIn(t('summaryHead'), { title: title || text(session.guide.title) });
-  const lines = pathLines(session, t).map((line, i) => `${i + 1}. ${line}`);
-  const build = (skip) => [head, '', ...(skip ? ['…'] : []), ...lines.slice(skip)].join('\n');
+  const lines = pathLines(session, t).map((l, i) => `${i + 1}. ${l}`);
+  const skipped = session.skippedText().map((id) => line(session, id, t('notGiven')));
+  // Typed answers, such as a model number, are what support needs most. They always stay.
+  const keep = session.history.map((h) => h.typed === true && !!h.label && session.answerAt(h.step) === h);
+  const build = (skip) => [head, '', ...skipped, ...lines.slice(0, skip).filter((_, i) => keep[i]),
+    ...(skip ? ['…'] : []), ...lines.slice(skip)].join('\n');
   // Keep the newest steps if the message grows too long.
   let skip = 0;
   while (build(skip).length > MAX && skip < lines.length - 1) skip++;

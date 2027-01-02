@@ -4,7 +4,7 @@ import { today, toDay, toIso, formatDay } from './dates.js';
 import { decimalsOf, domain, lastDay, rangeOf, scale } from './ranges.js';
 import {
   choicesOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, maxLengthOf, minPicksOf, optionsOf,
-  reachable, rulesOf, text,
+  reachable, rulesOf, stepIds, text,
 } from './guide.js';
 
 export const SAVE_VERSION = 1;
@@ -216,6 +216,16 @@ export class Session {
     return null;
   }
 
+  /**
+   * Text steps before the place where a link opened the guide. The customer never saw
+   * them, so the support message says that their answer is missing.
+   */
+  skippedText() {
+    if (this.from === text(this.guide.start)) return [];
+    return stepIds(this.guide).filter((id) => id !== this.from && getStep(this.guide, id)?.type === 'text'
+      && !this.answerAt(id) && reachable(this.guide, [id]).has(this.from));
+  }
+
   /** Checklist items that apply, given the answers so far. */
   items(id = this.current) {
     const step = getStep(this.guide, id);
@@ -272,11 +282,11 @@ export class Session {
     let retype = false;
     for (const h of changed ? [] : saved.history.slice(0, MAX_HISTORY)) {
       if (!isObject(h) || h.step !== s.current || !s.step || h.wording !== s.wordingAt(s.current)) { changed = true; break; }
-      if (s.step.type === 'text') { retype = true; break; }
       if (h.stuck === true) {
         if (!s.stuck()) { changed = true; break; }
         continue;
       }
+      if (s.step.type === 'text') { retype = true; break; }
       const before = s.current;
       const result = s.answer(text(h.value));
       if (!result.ok) { changed = true; break; }

@@ -219,11 +219,99 @@ test('renaming a step also renames it in the translations', async () => {
   const guide = featureGuide();
   const e = await editor({ draft: { guide, base: '' } });
   e.press('#tree', 'Join');
-  assert.match(e.$('#form').textContent, /also has its words in: Testish/);
+  assert.equal(e.byLabel('Name, as its readers write it').value, 'Testish');
   e.press('#tree', 'Who is it for?');
   e.type(e.byLabel('Step ID'), 'person', 'change');
   assert.deepEqual(Object.keys(e.saved().translations.eo.steps), ['person', 'order', 'extras', 'list', 'help']);
   assert.match(e.$('#problems').textContent, /No problems found/);
   await wait(150);
   assert.deepEqual([...e.preview().querySelectorAll('.langs button')].map((b) => b.textContent), ['English', 'Testish']);
+});
+
+test('a second language can be added and written in the form, without JSON', async () => {
+  const e = await editor({ hash: '#sample=club' });
+  e.press('#tree', 'Join the photo');
+  e.type(e.byLabel('Language code'), 'not a code');
+  e.press('#form', 'Add a language');
+  assert.match(e.$('#form').textContent, /Use a language code/);
+  e.type(e.byLabel('Language code'), 'EN');
+  e.press('#form', 'Add a language');
+  assert.match(e.$('#form').textContent, /already has that language/);
+  e.type(e.byLabel('Language code'), 'eo');
+  e.press('#form', 'Add a language');
+  assert.match(e.$('#problems').textContent, /eo: some words have no translation/);
+  e.type(e.byLabel('Name, as its readers write it'), 'Testish');
+  e.type(e.byLabel('Name of the first language, on its button'), 'English');
+  e.type(e.byLabel('Guide title'), 'JOIN');
+  e.press('#tree', 'Will you');
+  e.type(e.byLabel('Title', 0), 'CAMERA?');
+  e.type(e.byLabel('Answer 1', 0), 'OWN');
+  const words = e.saved().translations.eo;
+  assert.equal(words.name, 'Testish');
+  assert.equal(words.title, 'JOIN');
+  assert.equal(words.steps.camera.title, 'CAMERA?');
+  assert.deepEqual(Object.values(words.steps.camera.options), [{ label: 'OWN' }]);
+  await wait(150);
+  assert.deepEqual([...e.preview().querySelectorAll('.langs button')].map((b) => b.textContent), ['English', 'Testish']);
+  e.press('#tree', 'Join the photo');
+  e.press('#form', 'Remove language eo');
+  assert.equal(e.saved().translations, undefined);
+  assert.equal(e.saved().languageName, undefined);
+  assert.deepEqual(e.errors, []);
+});
+
+test('translations stay with their answer when answers are moved, removed or renamed', async () => {
+  const guide = featureGuide((g) => {
+    delete g.steps.who.options[0].id; delete g.steps.who.options[1].id; // ids by position: the hard case
+    g.translations.eo.steps.who.options = { 1: { label: 'ME' }, 2: { label: 'GIFT' } };
+    g.steps.list.links = [{ label: 'One', url: 'a' }, { label: 'Two', url: 'b' }];
+    g.translations.eo.steps.list.links = ['ONE', 'TWO'];
+  });
+  const e = await editor({ draft: { guide, base: '' } });
+  const words = () => e.saved().translations.eo.steps;
+  e.press('#tree', 'Who is it for?');
+  e.press('#form', 'Move answer 1 down');
+  assert.deepEqual(e.saved().steps.who.options.map((o) => o.label), ['A gift', 'Me']);
+  assert.deepEqual(words().who.options, { 1: { label: 'GIFT' }, 2: { label: 'ME' } });
+  e.press('#form', 'Remove answer 1');
+  assert.deepEqual(words().who.options, { 1: { label: 'ME' } });
+  e.press('#tree', 'Bring these');
+  e.press('#form', 'Move link 1 down');
+  assert.deepEqual(words().list.links, ['TWO', 'ONE']);
+
+  e.press('#tree', 'What do you need?');
+  e.type(e.byLabel('ID of this box', 0), 'cap', 'change');
+  assert.match(e.$('#form').textContent, /already uses this ID/);
+  e.type(e.byLabel('ID of this box', 0), 'a,b', 'change');
+  assert.match(e.$('#form').textContent, /must not contain a comma/);
+  assert.equal(e.saved().steps.extras.options[0].id, 'bag');
+  e.type(e.byLabel('ID of this box', 0), 'sack', 'change');
+  assert.deepEqual(words().extras.options.sack, { label: 'BAG' });
+  assert.equal(e.saved().steps.list.items[1].showIf.is, 'sack', 'a condition on the answer follows the new id');
+  assert.deepEqual(e.saved().steps.list.items[2].showIf.is, ['sack', 'cap']);
+  assert.match(e.$('#problems').textContent, /No problems found/);
+
+  e.press('#tree', 'What is your order');
+  e.press('#form', 'Delete this step');
+  assert.equal(words().order, undefined);
+  assert.doesNotMatch(e.$('#problems').textContent, /eo: step "order" does not exist/);
+  e.$('#undo').click();
+  assert.equal(words().order.title, 'ORDER NUMBER?');
+  assert.deepEqual(e.errors, []);
+});
+
+test('an item can depend on several steps, set in the form', async () => {
+  const e = await editor({ draft: { guide: featureGuide(), base: '' } });
+  e.press('#tree', 'Bring these');
+  e.press('#form', 'Add another condition');
+  const item = () => e.saved().steps.list.items[1];
+  assert.deepEqual(item().showIf, [{ step: 'extras', is: 'bag' }, { step: 'who', is: [] }]);
+  e.byLabel('A gift', 0).click();
+  assert.deepEqual(item().showIf[1], { step: 'who', is: ['gift'] });
+  assert.match(e.$('#problems').textContent, /No problems found/);
+  e.type(e.byLabel('And also'), '-', 'change');
+  assert.deepEqual(item().showIf, { step: 'extras', is: 'bag' }, 'one condition is stored without a list');
+  e.type(e.byLabel('Show this item', 1), '-', 'change');
+  assert.equal(item().showIf, undefined);
+  assert.deepEqual(e.errors, []);
 });

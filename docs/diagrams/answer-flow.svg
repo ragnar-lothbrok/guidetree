@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1170 742" width="1170" height="742" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937" role="img" aria-label="A customer answers a step">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#374151"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="20" y="20" width="150" height="40" rx="7" fill="#ede9fe" stroke="#7c3aed"/>
+<text x="95" y="45" text-anchor="middle" font-weight="700">Customer</text>
+<rect x="265" y="20" width="150" height="40" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<text x="340" y="45" text-anchor="middle" font-weight="700">Widget</text>
+<rect x="510" y="20" width="150" height="40" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<text x="585" y="45" text-anchor="middle" font-weight="700">Session</text>
+<rect x="755" y="20" width="150" height="40" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<text x="830" y="45" text-anchor="middle" font-weight="700">Rules and dates</text>
+<rect x="1000" y="20" width="150" height="40" rx="7" fill="#fef3c7" stroke="#d97706"/>
+<text x="1075" y="45" text-anchor="middle" font-weight="700">localStorage</text>
+<rect x="8" y="462" width="1154" height="240" rx="0" fill="none" stroke="#9ca3af"/>
+<polyline points="8,600 1162,600" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="95,60 95,722" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="340,60 340,722" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="585,60 585,722" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="830,60 830,722" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="1075,60 1075,722" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="95,96 340,96" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,126 366,126 366,144 340,144" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,178 1075,178" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,216 585,216" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="585,254 340,254" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="340,292 95,292" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="95,330 340,330" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,368 585,368" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="585,406 830,406" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="830,444 585,444" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="585,506 340,506" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="340,544 1075,544" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,582 95,582" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="585,644 340,644" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="340,682 95,682" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="217.5" y="90" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1. opens the page</text>
+<text x="374" y="139" text-anchor="start" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2. fetch the guide, pick the language</text>
+<text x="707.5" y="172" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3. read saved progress</text>
+<text x="462.5" y="210" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4. answer again with saved answers</text>
+<text x="462.5" y="248" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5. none, same, changed or retype</text>
+<text x="217.5" y="286" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6. the step on screen</text>
+<text x="217.5" y="324" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">7. picks an answer or types one</text>
+<text x="462.5" y="362" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">8. answer(value)</text>
+<text x="707.5" y="400" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">9. date and number steps: which rule?</text>
+<text x="707.5" y="438" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">10. the first rule that matches</text>
+<text x="462.5" y="500" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">11. next step, rule and reason</text>
+<text x="707.5" y="538" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">12. save progress, without typed text</text>
+<text x="217.5" y="576" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">13. next step, focus on its heading</text>
+<text x="462.5" y="638" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">14. error code and limit</text>
+<text x="217.5" y="676" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">15. message next to the field</text>
+<text x="18" y="478" text-anchor="start" font-weight="700" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">If the answer is accepted</text>
+<text x="18" y="616" text-anchor="start" font-weight="700" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">If it is refused</text>
+</svg>

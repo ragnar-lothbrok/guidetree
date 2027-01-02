@@ -2,7 +2,7 @@ import { mount } from '../src/widget.js';
 import { checkGuide, checkImages, imagesOf } from '../src/check.js';
 import { parseGuide } from '../src/json.js';
 import { fromMarkdown } from '../src/markdown.js';
-import { languagesOf } from '../src/translate.js';
+import { TRANSLATION_FIELDS, languagesOf } from '../src/translate.js';
 import { buildPage } from '../src/page.js';
 import { h } from '../src/dom.js';
 import { languageNames } from '../src/strings.js';
@@ -231,7 +231,7 @@ function set(object, key, value) {
   else object[key] = value;
 }
 
-function textField(object, key, label, { hint, long, type = 'text', keepEmpty, read, write, placeholder } = {}) {
+function textField(object, key, label, { hint, long, type = 'text', keepEmpty, read, write, after, placeholder } = {}) {
   const control = h(long ? 'textarea' : 'input', { type: long ? null : type, placeholder, step: type === 'number' ? 'any' : null });
   control.value = read ? read(object[key]) : text(object[key]);
   control.addEventListener('input', () => {
@@ -239,7 +239,7 @@ function textField(object, key, label, { hint, long, type = 'text', keepEmpty, r
     if (write) v = write(v);
     else if (type === 'number') v = v === '' ? undefined : Number(v);
     else if (v === '' && !keepEmpty) v = undefined;
-    change(() => set(object, key, v), { field: control });
+    change(() => { set(object, key, v); after?.(v); }, { field: control });
   });
   return wrap(label, control, hint);
 }
@@ -296,16 +296,107 @@ function renameStep(from, to) {
   if (here === from) here = to;
 }
 
+// Words in other languages. They hang off ids and positions, so they have to follow every edit.
+
+const translated = () => Object.entries(isObject(guide.translations) ? guide.translations : {}).filter(([, t]) => isObject(t));
+const wordsOf = (t, id) => (isObject(t.steps) && Object.hasOwn(t.steps, id) && isObject(t.steps[id]) ? t.steps[id] : null);
+
+/** Runs an edit on a list of parts, then puts each translation back next to the part it belongs to. */
+function keepWords(s, key, edit) {
+  const id = stepIds(guide).find((x) => getStep(guide, x) === s);
+  const before = translated().map(([, t]) => {
+    const words = wordsOf(t, id)?.[key];
+    return new Map(list(s[key]).map((part, i) => [part, key === 'links' ? words?.[i] : isObject(words) ? words[idOf(part, i)] : undefined]));
+  });
+  edit();
+  translated().forEach(([, t], n) => {
+    const w = wordsOf(t, id);
+    if (!w || w[key] === undefined) return;
+    const now = list(s[key]).map((part, i) => [idOf(part, i), before[n].get(part)]);
+    if (key === 'links') w.links = now.map(([, label]) => text(label));
+    else w[key] = Object.fromEntries(now.filter(([, words]) => words !== undefined));
+  });
+}
+
+/** One box for each text that can be translated. The original is shown under the box. */
+function wordFields(language, t, where, pairs) {
+  const put = (path, value) => {
+    let at = t;
+    for (const k of path.slice(0, -1)) { if (!isObject(at[k]) && !Array.isArray(at[k])) at[k] = {}; at = at[k]; }
+    set(at, path.at(-1), value);
+  };
+  const read = (path) => path.reduce((at, k) => (at === undefined || at === null ? undefined : at[k]), t);
+  return pairs.filter(([, original]) => text(original).trim()).map(([path, original, label, long]) => {
+    const control = h(long ? 'textarea' : 'input', { lang: language });
+    control.value = text(read(path));
+    control.addEventListener('input', () => change(() => put(path, control.value || undefined), { field: control }));
+    return wrap(label, control, `${where}: ${text(original)}`);
+  });
+}
+
+const original = () => languagesOf(guide)[0].name;
+
+function stepWords(s, id) {
+  return translated().map(([language, t]) => {
+    const at = ['steps', id];
+    const pairs = [[[...at, 'title'], s.title, 'Title'], [[...at, 'text'], s.text, 'Text', true],
+      [[...at, 'label'], s.label, 'Label'], [[...at, 'unit'], s.unit, 'Unit']];
+    if (isObject(s.image)) pairs.push([[...at, 'imageAlt'], s.image.alt, 'Image description']);
+    const names = { options: 'Answer', rules: 'Rule', items: 'Item' };
+    const fields = { label: '', note: ', small print', rule: ', rule name', reason: ', reason' };
+    for (const key of ['options', 'rules', 'items']) {
+      list(s[key]).forEach((part, i) => TRANSLATION_FIELDS[key].forEach((f) => pairs.push([[...at, key, idOf(part, i), f], part[f], `${names[key]} ${i + 1}${fields[f]}`, f === 'reason'])));
+    }
+    const lines = (key, have, label) => have.some((x) => text(x).trim()) && (() => {
+      const control = h('textarea', { lang: language });
+      control.value = (Array.isArray(wordsOf(t, id)?.[key]) ? wordsOf(t, id)[key] : []).map(text).join('\n');
+      control.addEventListener('input', () => change(() => {
+        if (!isObject(t.steps)) t.steps = {};
+        if (!isObject(t.steps[id])) t.steps[id] = {};
+        set(t.steps[id], key, control.value.trim() ? control.value.split('\n') : undefined);
+      }, { field: control }));
+      return wrap(label, control, `One line for each. ${original()}: ${have.map(text).join(' / ')}`);
+    })();
+    return h('details', {}, h('summary', {}, `Words in ${text(t.name) || language}`), wordFields(language, t, original(), pairs),
+      lines('list', Array.isArray(s.list) ? s.list : [], 'Numbered list'), lines('links', list(s.links).map((l) => l.label), 'Link labels'));
+  });
+}
+
+function languageForm() {
+  const code = h('input', { placeholder: 'hi', autocapitalize: 'off', spellcheck: 'false' });
+  const error = h('p', { class: 'err', role: 'alert' });
+  const add = () => {
+    const language = code.value.trim();
+    if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(language)) { error.textContent = 'Use a language code such as hi, ur or pt-BR.'; return; }
+    if (languagesOf(guide).some((l) => l.language.toLowerCase() === language.toLowerCase())) { error.textContent = 'This guide already has that language.'; return; }
+    change(() => { guide.translations = { ...(isObject(guide.translations) ? guide.translations : {}), [language]: { name: '', steps: {} } }; });
+  };
+  return [
+    h('h3', {}, 'More languages'),
+    h('p', { class: 'hint field' }, 'The customer gets a button for each language. Every language follows the same steps and rules. Open a step to translate its words.'),
+    translated().length > 0 && textField(guide, 'languageName', 'Name of the first language, on its button', { placeholder: 'English' }),
+    translated().map(([language, t]) => h('fieldset', {}, h('legend', {}, `Language: ${language}`),
+      textField(t, 'name', 'Name, as its readers write it'),
+      wordFields(language, t, original(), [[['title'], guide.title, 'Guide title'], [['intro'], guide.intro, 'Line under the title'], [['note'], guide.note, 'Note at the bottom', true]]),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'small danger', 'aria-label': `Remove language ${language}`, onclick: () => change(() => {
+        delete guide.translations[language];
+        if (!Object.keys(guide.translations).length) { delete guide.translations; delete guide.languageName; }
+      }) }, 'Remove')))),
+    wrap('Language code', code), error,
+    h('div', { class: 'field' }, h('button', { type: 'button', onclick: add }, 'Add a language')),
+  ];
+}
+
 /** A list of boxes that can be added, removed and moved. */
 function parts(object, key, name, fields, fresh) {
   const items = Array.isArray(object[key]) ? object[key] : [];
-  const move = (i, by) => change(() => { items.splice(i + by, 0, items.splice(i, 1)[0]); });
+  const move = (i, by) => change(() => keepWords(object, key, () => { items.splice(i + by, 0, items.splice(i, 1)[0]); }));
   return h('div', {},
     items.map((part, i) => (isObject(part) ? h('fieldset', {}, h('legend', {}, `${name} ${i + 1}`), fields(part, i),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'small', disabled: i === 0, 'aria-label': `Move ${name.toLowerCase()} ${i + 1} up`, onclick: () => move(i, -1) }, 'Up'),
         h('button', { type: 'button', class: 'small', disabled: i === items.length - 1, 'aria-label': `Move ${name.toLowerCase()} ${i + 1} down`, onclick: () => move(i, 1) }, 'Down'),
-        h('button', { type: 'button', class: 'small danger', 'aria-label': `Remove ${name.toLowerCase()} ${i + 1}`, onclick: () => change(() => items.splice(i, 1)) }, 'Remove'))) : null)),
+        h('button', { type: 'button', class: 'small danger', 'aria-label': `Remove ${name.toLowerCase()} ${i + 1}`, onclick: () => change(() => keepWords(object, key, () => items.splice(i, 1))) }, 'Remove'))) : null)),
     h('div', { class: 'field' }, h('button', {
       type: 'button',
       onclick: () => change(() => {
@@ -323,8 +414,33 @@ const why = (part) => {
   return guide.kind === 'eligibility' ? inner : h('details', { open: !!(part.rule || part.reason) }, h('summary', {}, 'Rule and reason'), inner);
 };
 
-const idField = (part, what) => h('details', {}, h('summary', {}, 'ID'),
-  textField(part, 'id', `ID of this ${what}`, { hint: 'Saved progress and checklist conditions use it. Changing it later sends returning customers back to this step.' }));
+/** Changing an id also changes it in checklist conditions and translations. */
+function idField(part, what) {
+  const control = h('input', { spellcheck: 'false' });
+  control.value = text(part.id);
+  const error = h('p', { class: 'err', role: 'alert' });
+  control.addEventListener('change', () => {
+    const s = getStep(guide, selected);
+    const key = ['options', 'rules', 'items'].find((k) => list(s[k]).includes(part));
+    const to = control.value.trim();
+    const from = idOf(part, list(s[key]).indexOf(part));
+    const others = list(s[key]).map((p, i) => [p, idOf(p, i)]).filter(([p]) => p !== part).map(([, x]) => x);
+    if (others.includes(to)) { error.textContent = `Another ${what} in this step already uses this ID.`; return; }
+    if (s.type === 'multiple' && to.includes(',')) { error.textContent = 'The ID of a box must not contain a comma.'; return; }
+    change(() => {
+      keepWords(s, key, () => set(part, 'id', to || undefined));
+      const now = idOf(part, list(s[key]).indexOf(part));
+      if (key === 'items') return;
+      for (const id of stepIds(guide)) {
+        for (const c of list(getStep(guide, id)?.items).flatMap(conditionsOf)) {
+          if (c.step === selected) c.is = Array.isArray(c.is) ? c.is.map((x) => (text(x) === from ? now : x)) : text(c.is) === from ? now : c.is;
+        }
+      }
+    });
+  });
+  return h('details', {}, h('summary', {}, 'ID'),
+    wrap(`ID of this ${what}`, control, 'Saved progress uses it. Changing it later sends returning customers back to this step. Checklist conditions and translations that name it are updated.'), error);
+}
 
 const choiceFields = (part) => [textField(part, 'label', 'Box to tick'), textField(part, 'note', 'Small print (optional)'), idField(part, 'box')];
 
@@ -360,21 +476,29 @@ function itemFields(id) {
   return (item) => {
     const before = stepIds(guide).filter((x) => x !== id && answersOf(getStep(guide, x) || {}).length && reachable(guide, [x]).has(id));
     const conditions = conditionsOf(item);
-    const c = conditions[0];
-    const from = c && getStep(guide, c.step);
-    const wanted = c ? (Array.isArray(c.is) ? c.is : [c.is]).map(text) : [];
-    const answers = from ? answersOf(from).map(({ id: aid, part }) => [aid, text(part.label) || wayName({ where: 'rules', part }, from)]) : [];
-    return [
-      textField(item, 'label', 'Item'), textField(item, 'note', 'Small print (optional)'),
-      textField(item, 'link', 'Link (optional)', { type: 'url' }), tickField(item, 'optional', 'Optional item'),
-      conditions.length > 1 ? h('p', { class: 'hint field' }, 'This item has several conditions. Use Edit JSON to change them.') : [
-        selectField(c ? text(c.step) : '-', 'Show this item', [['-', 'Always'], ...before.map((x) => [x, `Depending on: ${text(getStep(guide, x).title) || x}`])], (v) => change(() => set(item, 'showIf', v === '-' ? undefined : { step: v, is: [] }))),
+    const save = (all) => change(() => set(item, 'showIf', all.length > 1 ? all : all[0]));
+    const condition = (c, n) => {
+      const from = c && getStep(guide, c.step);
+      const wanted = c ? (Array.isArray(c.is) ? c.is : [c.is]).map(text) : [];
+      const answers = from ? answersOf(from).map(({ id: aid, part }) => [aid, text(part.label) || wayName({ where: 'rules', part }, from)]) : [];
+      const replace = (next) => save(c ? conditions.map((x, i) => (i === n ? next : x)).filter(Boolean) : [next]);
+      return [
+        selectField(c ? text(c.step) : '-', n ? 'And also' : 'Show this item', [['-', n ? 'Remove this condition' : 'Always'], ...before.map((x) => [x, `Depending on: ${text(getStep(guide, x).title) || x}`])], (v) => replace(v === '-' ? undefined : { step: v, is: [] })),
         answers.length > 0 && h('div', { class: 'field', role: 'group', 'aria-label': 'Show it for these answers' }, h('span', { class: 'lab' }, 'Show it for these answers'), answers.map(([aid, label]) => {
-          const box = h('input', { type: 'checkbox', onchange: () => change(() => { c.is = box.checked ? [...wanted, aid] : wanted.filter((w) => w !== aid); item.showIf = c; }) });
+          const box = h('input', { type: 'checkbox', onchange: () => replace({ ...c, is: box.checked ? [...wanted, aid] : wanted.filter((w) => w !== aid) }) });
           box.checked = wanted.includes(aid);
           return h('label', { class: 'tickbox' }, box, label);
         })),
-      ],
+      ];
+    };
+    return [
+      textField(item, 'label', 'Item'), textField(item, 'note', 'Small print (optional)'),
+      textField(item, 'link', 'Link (optional)', { type: 'url' }), tickField(item, 'optional', 'Optional item'),
+      (conditions.length ? conditions : [undefined]).map(condition),
+      conditions.length > 0 && before.length > conditions.length && h('div', { class: 'field' }, h('button', { type: 'button', class: 'small', onclick: () => {
+        const free = before.find((x) => !conditions.some((c) => c.step === x)) || before[0];
+        save([...conditions, { step: free, is: [] }]);
+      } }, 'Add another condition')),
       idField(item, 'item'),
     ];
   };
@@ -394,7 +518,7 @@ function imageFields(s) {
     image ? [
       image.src?.startsWith?.('data:') ? h('p', { class: 'field' }, 'The image is stored inside the guide.') : textField(image, 'src', 'Address', { keepEmpty: true, hint: 'Relative to the guide file, for example img/router.svg' }),
       textField(image, 'alt', 'Description', { keepEmpty: true, hint: 'For people who cannot see the image. Leave it empty only if the image is decoration.' }),
-      h('div', { class: 'field' }, h('button', { type: 'button', class: 'small danger', onclick: () => change(() => { delete s.image; }) }, 'Remove image')),
+      h('div', { class: 'field' }, h('button', { type: 'button', class: 'small danger', onclick: () => change(() => { delete s.image; for (const [, t] of translated()) delete wordsOf(t, selected)?.imageAlt; }) }, 'Remove image')),
     ] : h('div', { class: 'field' }, h('button', { type: 'button', class: 'small', onclick: () => change(() => { s.image = { src: '', alt: '' }; }) }, 'Use an address')),
     wrap('Or put a small image inside the guide', file));
 }
@@ -442,7 +566,7 @@ function guideForm() {
     h('h3', {}, 'Contact details for support messages'),
     contact('whatsapp', 'WhatsApp number', 'With the country code, for example 910000000000'), contact('email', 'Email'), contact('phone', 'Phone'),
     textField(guide, 'id', 'Guide ID', { hint: 'Letters, numbers, - and _. Changing it forgets the saved progress of your customers.' }),
-    languagesOf(guide).length > 1 && h('p', { class: 'hint field' }, `This guide also has its words in: ${languagesOf(guide).slice(1).map((l) => l.name).join(', ')}. The preview has a button for each language. To change translated words, use Edit JSON.`),
+    ...languageForm(),
   ];
 }
 
@@ -451,7 +575,10 @@ function stepForm(s) {
   const setType = (type) => change(() => {
     const ways = exits(s).map((e) => e.next).filter(Boolean);
     s.type = type;
-    for (const key of ['options', 'rules', 'items', 'next', 'outcome', 'unit', 'label', 'list', 'min', 'max', 'decimals', 'allowFuture', 'optional', 'maxLength']) delete s[key];
+    for (const key of ['options', 'rules', 'items', 'next', 'outcome', 'unit', 'label', 'list', 'min', 'max', 'decimals', 'allowFuture', 'optional', 'maxLength', ...(FINAL.includes(type) ? [] : ['links'])]) {
+      delete s[key];
+      for (const [, t] of translated()) delete wordsOf(t, id)?.[key];
+    }
     if (type === 'question') s.options = (ways.length ? ways : ['', '']).map((next, i) => ({ id: `answer-${i + 1}`, label: `Answer ${i + 1}`, next }));
     if (type === 'instruction' || type === 'text') s.next = ways[0] || '';
     if (type === 'multiple') { s.options = [{ id: 'box-1', label: 'First thing' }, { id: 'box-2', label: 'Second thing' }]; s.next = ways[0] || ''; }
@@ -469,6 +596,7 @@ function stepForm(s) {
     form.push(textField(s, 'list', 'Numbered list (optional)', {
       long: true, hint: 'One action on each line.', read: (v) => (Array.isArray(v) ? v.map(text).join('\n') : ''),
       write: (v) => (v.trim() ? v.split('\n').filter((l) => l.trim()) : undefined),
+      after: (v) => { for (const [, t] of translated()) { const w = wordsOf(t, id); if (Array.isArray(w?.list)) w.list = w.list.slice(0, (v || []).length); } },
     }));
   }
   form.push(imageFields(s));
@@ -505,6 +633,7 @@ function stepForm(s) {
   if (s.type === 'end') form.push(selectField(text(s.outcome) || 'info', 'Icon', [['good', 'Tick'], ['bad', 'Cross'], ['info', 'Information']], (v) => change(() => { s.outcome = v; })));
   if (FINAL.includes(s.type)) form.push(linkParts(s));
 
+  form.push(...stepWords(s, id));
   const rename = h('input', { value: id });
   const error = h('p', { class: 'err', role: 'alert' });
   rename.addEventListener('change', () => {
@@ -515,7 +644,7 @@ function stepForm(s) {
     change(() => renameStep(id, to));
   });
   form.push(h('h3', {}, 'This step'), wrap('Step ID', rename, 'Links and saved progress use it. Everything that leads here is updated when you change it.'), error,
-    h('button', { type: 'button', class: 'danger', onclick: () => { change(() => { delete guide.steps[id]; }); show('steps'); $('steps').focus(); say('Step deleted. Undo brings it back.'); } }, 'Delete this step'));
+    h('button', { type: 'button', class: 'danger', onclick: () => { change(() => { delete guide.steps[id]; for (const [, t] of translated()) if (wordsOf(t, id)) delete t.steps[id]; }); show('steps'); $('steps').focus(); say('Step deleted. Undo brings it back.'); } }, 'Delete this step'));
   return form;
 }
 

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1170 534" width="1170" height="534" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937" role="img" aria-label="A guide writer checks a guide">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#374151"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="20" y="20" width="150" height="40" rx="7" fill="#ede9fe" stroke="#7c3aed"/>
+<text x="95" y="45" text-anchor="middle" font-weight="700">Guide writer</text>
+<rect x="265" y="20" width="150" height="40" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<text x="340" y="45" text-anchor="middle" font-weight="700">Command line tool</text>
+<rect x="510" y="20" width="150" height="40" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<text x="585" y="45" text-anchor="middle" font-weight="700">Markdown reader</text>
+<rect x="755" y="20" width="150" height="40" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<text x="830" y="45" text-anchor="middle" font-weight="700">Checker</text>
+<rect x="1000" y="20" width="150" height="40" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<text x="1075" y="45" text-anchor="middle" font-weight="700">Files on disk</text>
+<rect x="8" y="152" width="1154" height="102" rx="0" fill="none" stroke="#9ca3af"/>
+<polyline points="95,60 95,514" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="340,60 340,514" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="585,60 585,514" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="830,60 830,514" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="1075,60 1075,514" fill="none" stroke="#9ca3af" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="95,96 340,96" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,134 1075,134" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,196 585,196" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="585,234 340,234" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="340,284 830,284" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="830,314 856,314 856,332 830,332" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="830,358 856,358 856,376 830,376" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="830,410 340,410" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<polyline points="340,448 1075,448" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="340,486 95,486" fill="none" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="217.5" y="90" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1. guidetree check</text>
+<text x="707.5" y="128" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2. read the guide</text>
+<text x="462.5" y="190" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3. fromMarkdown(source)</text>
+<text x="462.5" y="228" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4. guide, and lines not understood</text>
+<text x="18" y="168" text-anchor="start" font-weight="700" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">If the file is a Markdown outline</text>
+<text x="585" y="278" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5. checkGuide(guide)</text>
+<text x="864" y="327" text-anchor="start" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6. fields, exits, loops, steps nothing leads to</text>
+<text x="864" y="371" text-anchor="start" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">7. gaps in date rules, tried on several days</text>
+<text x="585" y="404" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">8. problems, each an error or a warning</text>
+<text x="707.5" y="442" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">9. does each image exist?</text>
+<text x="217.5" y="480" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">10. problems, exit code 0, 1 or 2</text>
+</svg>

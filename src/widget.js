@@ -251,6 +251,14 @@ export function mount(host, options = {}) {
     }
   }
 
+  /** What is typed or ticked on the screen but not sent yet, so that redrawing does not lose it. */
+  function unsent() {
+    const form = view.querySelector('form');
+    if (!form) return undefined;
+    const input = form.querySelector('.in');
+    return input ? input.value : [...form.querySelectorAll('input:checked')].map((x) => x.value).join(',');
+  }
+
   /** Buttons to read the guide in another of its languages. The walk so far is kept. */
   function drawLanguages() {
     const all = languagesOf(raw);
@@ -263,6 +271,7 @@ export function mount(host, options = {}) {
           if (language === now) return;
           chosen = language;
           const old = session;
+          old.lastAnswer = unsent() ?? old.lastAnswer;
           const opts = sessionOptions();
           session = Session.carryOver(guide, old, opts);
           box.setAttribute('aria-label', text(guide.title));

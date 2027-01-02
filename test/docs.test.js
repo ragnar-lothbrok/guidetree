@@ -8,6 +8,9 @@ import { DATE_KEYS, NUMBER_KEYS } from '../src/ranges.js';
 import { KINDS, STEP_TYPES } from '../src/guide.js';
 import { TRANSLATION_FIELDS } from '../src/translate.js';
 import { fromMarkdown } from '../src/markdown.js';
+import { Session } from '../src/session.js';
+import { MODEL, outputs } from '../scripts/diagrams.js';
+import { featureGuide } from './helpers.js';
 
 const read = (file) => readFileSync(file, 'utf8');
 const pages = readdirSync('docs').filter((f) => f.endsWith('.html'));
@@ -117,4 +120,41 @@ test('docs pages load nothing from outside, link only to files that exist, and n
     assert.deepEqual([...new Set(tags)].filter((v) => v !== pkg.version), [], file);
     assert.ok(html.includes(`version ${pkg.version}.`), `${file}: footer version`);
   }
+});
+
+test('the diagrams on disk are the ones the script draws, and the README shows each of them', () => {
+  const made = outputs();
+  assert.deepEqual(readdirSync('docs/diagrams').sort(), Object.keys(made).sort());
+  for (const [name, content] of Object.entries(made)) {
+    assert.equal(read(join('docs/diagrams', name)), content, `${name}: run "npm run diagrams"`);
+    assert.ok(read('README.md').includes(`docs/diagrams/${name}`), `the README shows ${name}`);
+  }
+  assert.equal(made['guidetree.drawio'].match(/<diagram /g).length, 4);
+});
+
+test('the data model diagram shows the fields in the code', () => {
+  const shown = (name) => MODEL[name].map((l) => l.split(':')[0]).sort();
+  const fields = (names) => [...new Set(names)].filter((n) => !['comment', '$schema'].includes(n)).sort();
+  assert.deepEqual(shown('Guide'), fields(GUIDE_FIELDS));
+  assert.deepEqual(shown('Support'), fields(SUPPORT_FIELDS));
+  assert.deepEqual(shown('Translation'), fields(TRANSLATION_FIELDS.guide));
+  assert.deepEqual(shown('Step'), fields(Object.values(STEP_FIELDS).flat()));
+  assert.deepEqual(shown('Rule'), fields([...RULE_FIELDS, ...DATE_KEYS, ...NUMBER_KEYS]));
+  for (const [name, key] of [['Option', 'options'], ['Item', 'items'], ['Link', 'links']]) assert.deepEqual(shown(name), fields(FIELDS[key]));
+  const s = new Session(featureGuide());
+  s.answer('me');
+  const saved = s.save();
+  assert.deepEqual(shown('Saved progress'), Object.keys(saved).sort());
+  assert.deepEqual(shown('History entry'), Object.keys(saved.history[0]).sort());
+});
+
+test('links inside the README lead to a file or heading that exists', () => {
+  const readme = read('README.md').replace(/```[\s\S]*?```/g, '');
+  const ids = new Set([...readme.matchAll(/^#+ (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\p{L}\p{N} -]/gu, '').replace(/ /g, '-')));
+  for (const [, address] of readme.matchAll(/(?:\]\(|src=")([^)"\s]+)/g)) {
+    if (/^https?:/.test(address)) continue;
+    if (address.startsWith('#')) assert.ok(ids.has(address.slice(1)), address);
+    else assert.ok(existsSync(address), address);
+  }
+  for (const [, tag] of readme.matchAll(/guidetree#v([\d.]+\d)/g)) assert.equal(tag, pkg.version);
 });

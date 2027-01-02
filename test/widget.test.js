@@ -408,3 +408,16 @@ test('right to left: the widget follows the language of its buttons, and the gui
   const css = readFileSync('src/style.css', 'utf8');
   assert.doesNotMatch(css.replace(/translateX\([^)]*\)/g, ''), /(margin|padding|border)-(left|right)|[^-](left|right):|text-align:(left|right)/, 'only logical properties, so the layout mirrors');
 });
+
+test('changing language does not lose what is typed or ticked but not sent yet', async () => {
+  const p = await show(featureGuide());
+  p.press('Me');
+  p.root.querySelector('input').value = 'AB-1';
+  p.press('Testish');
+  assert.equal(p.root.querySelector('input').value, 'AB-1');
+  submit(p);
+  p.root.querySelectorAll('[type=checkbox]')[2].click();
+  p.press('English');
+  assert.deepEqual([...p.root.querySelectorAll('[type=checkbox]')].map((b) => b.checked), [false, false, true]);
+  assert.deepEqual(p.errors, []);
+});
