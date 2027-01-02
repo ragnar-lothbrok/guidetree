@@ -108,7 +108,7 @@ async function check() {
       const warnings = r.problems.length - errors;
       console.log(`${r.file}: ${r.error || (r.problems.length ? `${errors} error(s), ${warnings} warning(s)` : 'no problems found')}`);
       for (const p of r.problems) console.log(`  ${p.level.padEnd(7)} ${p.code.padEnd(14)} ${p.step ? `[${p.step}] ` : ''}${p.message}`);
-      if (r.notChecked?.length) console.log(`  note    ${r.notChecked.length} image(s) could not be checked (use --root for your site's folder, --online for the web): ${r.notChecked.join(', ')}`);
+      if (r.notChecked?.length) console.log(`  note    ${r.notChecked.length} image(s) on the web or a site root were not checked (see --online and --root): ${r.notChecked.join(', ')}`);
     }
   }
   const strict = flags.includes('--strict');
