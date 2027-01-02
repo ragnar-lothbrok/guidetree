@@ -40,7 +40,7 @@ test('the embedding page lists every attribute, option, method and event in the 
   const events = [...widget.matchAll(/emit\('(\w+)'/g)].map((m) => `guidetree:${m[1]}`);
   const returned = widget.slice(widget.lastIndexOf('  return {'));
   const methods = [...returned.matchAll(/^ {4}(?:get )?(\w+)\(/gm)].map((m) => m[1]);
-  assert.equal(attributes.length >= 7 && options.length >= 9 && events.length === 3 && methods.length === 6, true, JSON.stringify({ attributes, options, events, methods }));
+  assert.equal(attributes.length >= 7 && options.length >= 9 && events.length === 4 && methods.length === 6, true, JSON.stringify({ attributes, options, events, methods }));
   assert.deepEqual(missing('docs/embedding.html', [...attributes, ...options, ...events]), []);
   const shown = [...codes('docs/embedding.html')];
   assert.deepEqual(methods.filter((m) => !shown.some((c) => c === m || c.startsWith(`${m}(`))), []);
@@ -102,13 +102,13 @@ test('docs pages load nothing from outside, link only to files that exist, and n
   assert.deepEqual(pages.sort(), ['checks.html', 'embedding.html', 'guide-format.html', 'index.html', 'markdown.html']);
   for (const file of pages) {
     const html = read(join('docs', file));
-    for (const [, tag, address] of html.matchAll(/<(script|link|img|iframe)\b[^>]*?(?:src|href)="([^"]+)"/g)) {
+    for (const [, tag, address] of html.replace(/<link rel="canonical"[^>]*>/, '').matchAll(/<(script|link|img|iframe)\b[^>]*?(?:src|href)="([^"]+)"/g)) {
       assert.ok(!/^([a-z]+:)?\/\//i.test(address), `${file}: ${tag} loads ${address}`);
     }
     assert.ok(!/<style|style="[^"]*url\(|@import|<script(?![^>]*\bsrc=)/.test(html.replace(/<pre[\s\S]*?<\/pre>|<code>[^<]*<\/code>/g, '')), `${file}: inline script or outside style`);
     for (const [, address] of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
       if (/^[a-z]+:/i.test(address)) {
-        assert.match(address, /^https:\/\/github\.com\/ragnar-lothbrok\/guidetree(\/|$)/, `${file}: ${address}`);
+        assert.match(address, /^https:\/\/(github\.com\/ragnar-lothbrok|ragnar-lothbrok\.github\.io)\/guidetree(\/|$)/, `${file}: ${address}`);
         continue;
       }
       const target = join(dirname(join('docs', file)), address);

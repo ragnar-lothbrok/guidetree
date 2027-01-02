@@ -1,23 +1,16 @@
 // Walks one customer through one guide. No page or browser code in here.
 
 import { today, toDay, toIso, formatDay } from './dates.js';
+import { parseNumber, showNumber } from './numbers.js';
 import { decimalsOf, domain, lastDay, rangeOf, scale } from './ranges.js';
 import {
-  choicesOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, maxLengthOf, minPicksOf, optionsOf,
+  FORMATS, choicesOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, maxLengthOf, minLengthOf, minPicksOf, optionsOf,
   reachable, rulesOf, stepIds, text,
 } from './guide.js';
 
+export { parseNumber };
 export const SAVE_VERSION = 1;
 const MAX_HISTORY = 300;
-
-/** Reads a typed number. Accepts 1,500 and 1,50,000 and Hindi digits; refuses anything unclear. */
-export function parseNumber(input) {
-  let s = String(input ?? '').trim().replace(/[०-९]/g, (c) => c.charCodeAt(0) - 0x966);
-  if (/^-?\d{1,3}(,\d{2,3})*,\d{3}(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
-  const n = Number(s);
-  return Number.isFinite(n) && Math.abs(n) < 1e12 ? n : null;
-}
 
 /** A short code for the words of a step, used to notice that a question was rewritten. */
 function wording(step) {
@@ -34,8 +27,9 @@ const fill = (template, values) =>
 /**
  * Works out what an answer leads to.
  * Returns { ok, next, value, label, ruleId, rule, reason } or { ok: false, error, limit }.
+ * "saved" means the value is one this function returned before, so a number has a decimal point.
  */
-export function answerStep(step, value, todayDay, language = 'en') {
+export function answerStep(step, value, todayDay, language = 'en', saved = false) {
   if (isAnswered(step)) {
     const isDate = step.type === 'date';
     const decimals = decimalsOf(step);
@@ -46,17 +40,17 @@ export function answerStep(step, value, todayDay, language = 'en') {
       if (at === null) return { ok: false, error: 'badDate' };
       shown = formatDay(at, language);
     } else {
-      const n = parseNumber(value);
+      const n = parseNumber(value, saved ? 'en' : language);
       if (n === null) return { ok: false, error: 'badNumber' };
       at = scale(n, decimals);
       if (!Number.isInteger(at)) {
         return { ok: false, error: decimals ? 'tooManyDecimals' : 'wholeNumber', limit: decimals };
       }
       value = String(n);
-      shown = value + (text(step.unit) ? ' ' + text(step.unit) : '');
+      shown = showNumber(value, language) + (text(step.unit) ? ' ' + text(step.unit) : '');
     }
     const [lo, hi] = domain(step, todayDay);
-    const show = (x) => (isDate ? formatDay(x, language) : String(x / 10 ** decimals));
+    const show = (x) => (isDate ? formatDay(x, language) : showNumber(x / 10 ** decimals, language));
     if (at < lo) return { ok: false, error: isDate ? 'dateTooEarly' : 'numberTooLow', limit: show(lo) };
     if (at > hi) {
       if (isDate && hi === todayDay) return { ok: false, error: 'dateInFuture' };
@@ -87,6 +81,9 @@ export function answerStep(step, value, todayDay, language = 'en') {
     const limit = maxLengthOf(step);
     if (!typed && step.optional !== true) return { ok: false, error: 'textNeeded' };
     if ([...typed].length > limit) return { ok: false, error: 'textTooLong', limit };
+    if (typed && [...typed].length < minLengthOf(step)) return { ok: false, error: 'textTooShort', limit: minLengthOf(step) };
+    const format = Object.hasOwn(FORMATS, text(step.format)) ? FORMATS[step.format] : null;
+    if (typed && format && !format.test.test(typed)) return { ok: false, error: format.error };
     if (!text(step.next)) return { ok: false, error: 'noRule' };
     return { ok: true, next: step.next, value: typed, label: typed, typed: true, ruleId: '', rule: '', reason: '' };
   }
@@ -98,9 +95,12 @@ export function answerStep(step, value, todayDay, language = 'en') {
     const picked = ids.filter((id) => wanted.includes(id));
     const limit = minPicksOf(step);
     if (picked.length < limit) return { ok: false, error: 'pickMore', limit };
-    if (!text(step.next)) return { ok: false, error: 'noRule' };
+    // The first ticked box with its own "next" decides. Otherwise everyone goes on to the same step.
+    const decides = choices.find((c, i) => picked.includes(ids[i]) && text(c.next)) || {};
+    const next = text(decides.next) || step.next;
+    if (!text(next)) return { ok: false, error: 'noRule' };
     return {
-      ok: true, next: step.next, value: picked.join(','), picked, ruleId: '', rule: '', reason: '',
+      ok: true, next, value: picked.join(','), picked, ruleId: '', rule: text(decides.rule), reason: text(decides.reason),
       label: choices.filter((c, i) => picked.includes(ids[i])).map((c) => text(c.label)).join(', '),
     };
   }
@@ -163,10 +163,10 @@ export class Session {
   get todayIso() { return toIso(this.today); }
 
   /** Answers the current step and moves on. Returns the same result as answerStep. */
-  answer(value) {
+  answer(value, { saved = false } = {}) {
     const step = this.step;
     if (!step) return { ok: false, error: 'missingStep' };
-    const result = answerStep(step, value, this.today, this.language);
+    const result = answerStep(step, value, this.today, this.language, saved);
     if (!result.ok) return result;
     if (!getStep(this.guide, result.next)) return { ok: false, error: 'missingStep' };
     this.history.push({ step: this.current, wording: this.wordingAt(this.current), ...result });
@@ -197,7 +197,7 @@ export class Session {
     const entry = this.history[index];
     this.history.length = index;
     this.current = entry.step;
-    this.lastAnswer = entry.value;
+    this.lastAnswer = getStep(this.guide, entry.step)?.type === 'number' ? showNumber(entry.value, this.language) : entry.value;
     return true;
   }
 
@@ -263,6 +263,12 @@ export class Session {
     };
   }
 
+  /** Is this saved progress for this guide, and recent enough to use? */
+  static usable(guide, saved, { now = () => new Date(), resumeDays = 30 } = {}) {
+    return isObject(saved) && saved.v === SAVE_VERSION && saved.id === text(guide.id) && Array.isArray(saved.history)
+      && now().getTime() - saved.savedAt < resumeDays * 86400000;
+  }
+
   /**
    * Rebuilds a session by answering the current guide again with the saved answers.
    * If the guide was edited, or time has moved a date past a limit, it stops at the
@@ -271,12 +277,8 @@ export class Session {
    * "changed" or "retype".
    */
   static resume(guide, saved, options = {}) {
-    const fresh = new Session(guide, options);
-    const none = { session: fresh, status: 'none' };
-    if (!isObject(saved) || saved.v !== SAVE_VERSION || saved.id !== text(guide.id) || !Array.isArray(saved.history)) return none;
-    const maxDays = options.resumeDays ?? 30;
-    const age = fresh.now().getTime() - saved.savedAt;
-    if (!(age < maxDays * 86400000)) return none;
+    const none = { session: new Session(guide, options), status: 'none' };
+    if (!Session.usable(guide, saved, options)) return none;
     const s = new Session(guide, { ...options, from: text(saved.from) });
     let changed = s.from !== saved.from;
     let retype = false;
@@ -288,7 +290,7 @@ export class Session {
       }
       if (s.step.type === 'text') { retype = true; break; }
       const before = s.current;
-      const result = s.answer(text(h.value));
+      const result = s.answer(text(h.value), { saved: true });
       if (!result.ok) { changed = true; break; }
       if (result.next !== h.next) {
         s.history.pop();
@@ -312,7 +314,7 @@ export class Session {
     const s = new Session(guide, { now: old.now, from: old.from, force: true, ...options });
     for (const h of old.history) {
       if (h.step !== s.current) break;
-      if (h.stuck ? !s.stuck() : !s.answer(h.value).ok) break;
+      if (h.stuck ? !s.stuck() : !s.answer(h.value, { saved: true }).ok) break;
     }
     if (s.current === old.current) s.lastAnswer = old.lastAnswer;
     s.ticks = { ...old.ticks };

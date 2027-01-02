@@ -3,6 +3,14 @@
 import { mount } from './widget.js';
 import { addLanguage } from './strings.js';
 
+function readKnown(value) {
+  if (!value) return undefined;
+  try { return JSON.parse(value); } catch {
+    console.error('guidetree: data-known must be JSON, for example {"bought":"2026-11-02"}.');
+    return undefined;
+  }
+}
+
 async function setUp(el, data) {
   if (el.dataset.guidetreeReady) return;
   el.dataset.guidetreeReady = '1';
@@ -20,6 +28,8 @@ async function setUp(el, data) {
     theme: data.theme,
     resume: data.resume !== 'off',
     links: data.links !== 'off',
+    known: readKnown(data.known),
+    send: data.send,
   });
 }
 

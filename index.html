@@ -3,91 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>guidetree: a few questions, then the answer</title>
-<meta name="description" content="An open source widget that walks a customer through a few questions to a fix, a decision or a checklist. No server needed.">
+<title>Troubleshooting guide widget for your website | guidetree</title>
+<meta name="description" content="Free, open source widget that walks customers through a few questions to a fix, a warranty decision or a checklist. No server, and one script tag.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/guidetree/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="guidetree">
+<meta property="og:title" content="Troubleshooting guide widget for your website | guidetree">
+<meta property="og:description" content="Free, open source widget that walks customers through a few questions to a fix, a warranty decision or a checklist. No server, and one script tag.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/guidetree/">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A guide drawn as a trail map, with the walked way marked and a flag at the result">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Troubleshooting guide widget for your website | guidetree">
+<meta name="twitter:description" content="Free, open source widget that walks customers through a few questions to a fix, a warranty decision or a checklist. No server, and one script tag.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
-<style>
-.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
-h1{font-size:clamp(1.9rem,6vw,3.1rem);line-height:1.08;letter-spacing:-.02em;font-weight:700;text-wrap:balance;margin-bottom:14px}
-h2{font-size:1.35rem;line-height:1.25;margin-bottom:10px}
-.lead{max-width:56ch;color:var(--soft)}
-.signs{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px}
-.sign{width:100%;height:100%;min-height:64px;text-align:start;padding:10px 40px 10px 16px;border:2px solid var(--line);background:var(--paper);border-radius:8px;position:relative;cursor:pointer;line-height:1.35}
-.sign b,.sign span{display:block}.sign span{font-size:.9rem;color:var(--soft)}
-.sign[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
-.sign[aria-pressed=true] span{color:#e2efe7}
-.sign::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid;border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg)}
-.demo{margin-top:18px;min-width:0}
-.demo>p{margin-top:10px;font-size:.92rem;color:var(--soft)}
-.more{margin-top:52px;display:grid;gap:36px}
-.more>*{min-width:0}
-pre{background:var(--ink);color:#e9f2ec;padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.55 var(--mono);margin:12px 0}
-.more ul{padding-left:20px}.more li{margin-bottom:6px}
-footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;color:var(--soft);font-size:.92rem}
-@media(max-width:859px){.signs{grid-template-columns:1fr 1fr}.sign{padding:10px 12px}.sign::after{display:none}}
-@media(min-width:860px){.wrap{padding-top:52px}.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:52px;align-items:start}.demo{margin-top:0}.more{grid-template-columns:1fr 1fr;gap:52px}}
-</style>
+<script src="site/theme.js"></script>
+<link rel="stylesheet" href="site/home.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"guidetree","description":"Free, open source widget that walks customers through a few questions to a fix, a warranty decision or a checklist. No server, and one script tag.","url":"https://ragnar-lothbrok.github.io/guidetree/","image":"https://ragnar-lothbrok.github.io/guidetree/docs/social.png","applicationCategory":"DeveloperApplication","operatingSystem":"Any modern web browser","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"inLanguage":["en","hi"],"sameAs":"https://github.com/ragnar-lothbrok/guidetree"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<a class="logo" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree</a>
+<a class="logo" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29v-9M16 20C16 14 9 15 9 9M16 20c0-6 7-5 7-11" fill="none" stroke="#fbf4df" stroke-width="3.500" stroke-linecap="round"/><path d="M9 3l5 5-5 5-5-5z" fill="#eab04c"/><path d="M22 12V3l7 3-7 3" fill="#fbf4df" stroke="#fbf4df" stroke-width="2" stroke-linejoin="round"/></svg>guidetree</a>
 <nav aria-label="Site"><a href="editor/">Editor</a><a href="docs/">Docs</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
 </header>
-<main class="wrap" id="main">
+<main id="main">
 <div class="hero">
-<div>
-<h1>A few questions, then the answer</h1>
-<p class="lead">guidetree walks your customer to a fix, a decision or a checklist. You write the steps in one JSON file and add one script tag. Answers stay in the customer's browser.</p>
-<ul class="signs" id="signs">
-<li><button class="sign" type="button" data-file="wifi" aria-pressed="true"><b>Fix a problem</b><span>Wi-Fi not working</span></button></li>
-<li><button class="sign" type="button" data-file="warranty" aria-pressed="false"><b>Check a rule</b><span>Is my appliance under warranty?</span></button></li>
-<li><button class="sign" type="button" data-file="club" aria-pressed="false"><b>Get a checklist</b><span>What to bring to join a club</span></button></li>
-<li><button class="sign" type="button" data-file="printer" aria-pressed="false"><b>Type and tick</b><span>Printer will not print</span></button></li>
-<li><button class="sign" type="button" data-file="wifi.hi" aria-pressed="false" lang="hi"><b>हिन्दी में देखें</b><span>Wi-Fi नहीं चल रहा</span></button></li>
+<div class="intro">
+<h1>Walk your customer to the answer</h1>
+<p class="lead">A few questions, one at a time, then a fix, a decision or a checklist. Pick a trail and try it.</p>
+<ul class="trails">
+<li><button class="trailhead diamond" type="button" data-file="wifi" aria-pressed="true"><b>Fix a problem</b><span>Wi-Fi not working</span></button></li>
+<li><button class="trailhead square" type="button" data-file="warranty" aria-pressed="false"><b>Check a rule</b><span>Is my appliance under warranty?</span></button></li>
+<li><button class="trailhead round" type="button" data-file="club" aria-pressed="false"><b>Get a checklist</b><span>What to bring to join a club</span></button></li>
+<li><button class="trailhead up" type="button" data-file="printer" aria-pressed="false"><b>Type and tick</b><span>Printer will not print</span></button></li>
+<li><button class="trailhead diamond" type="button" data-file="wifi.hi" aria-pressed="false" lang="hi"><b>हिन्दी में देखें</b><span>Wi-Fi नहीं चल रहा</span></button></li>
 </ul>
 </div>
-<div class="demo">
-<div id="demo"></div>
-<p>The companies, club and contact details in these samples are made up. <a id="edit" href="editor/#sample=wifi">Open this guide in the editor</a></p>
+<div class="demo"><div id="demo"></div></div>
 </div>
-</div>
-<div class="more">
+
+<section class="map" aria-labelledby="map-title">
+<div class="map-head"><h2 id="map-title">The whole trail</h2>
+<p class="key"><span class="k-walked">Your way</span><span class="k-way">Other ways</span><span class="k-end">Ends here</span></p>
+<a class="button" id="edit" href="editor/#sample=wifi">Open this guide in the editor</a></div>
+<div class="map-box" id="map" tabindex="0" role="region" aria-label="Map of the guide"></div>
+<p class="small">The map fills in as you answer. The companies, club and contact details in these samples are made up.</p>
+</section>
+
+<div class="guide">
 <section>
-<h2>Add it to your site</h2>
-<p>Copy <a href="dist/guidetree.min.js" download>guidetree.min.js</a> and your guide to your site, then put this where the guide should appear:</p>
+<h2>Help customers fix it, check it or prepare for it</h2>
+<p>guidetree is for shops, service desks, clubs and small support teams that answer the same questions again and again. Whoever knows the policy writes the steps. Whoever looks after the website adds one script tag.</p>
+<dl>
+<dt>Troubleshooting guides</dt><dd>Lead a customer to the fix. If nothing helps, they can send you a message that lists what they already tried.</dd>
+<dt>Eligibility checks</dt><dd>Answer "is this under warranty?" or "can I return it?" from dates and numbers, and name the rule that decided it.</dd>
+<dt>Checklists</dt><dd>Show only the things this customer needs, to tick, print or share on WhatsApp.</dd>
+</dl>
+</section>
+<section>
+<h2>How to add a guide to your website</h2>
+<ol>
+<li>Make a guide in the <a href="editor/">editor</a>, or start from a sample above.</li>
+<li>Fix what the checker lists: dead ends, loops with no way out, dates no rule covers, missing images.</li>
+<li>Copy the guide and <a href="dist/guidetree.min.js" download>guidetree.min.js</a> to your site.</li>
+<li>Put this where the guide should appear:</li>
+</ol>
 <pre tabindex="0"><code>&lt;script src="guidetree.min.js"
         data-guide="wifi.json" defer&gt;&lt;/script&gt;</code></pre>
-<p>The widget keeps its own styles, so your site and the guide do not affect each other.</p>
+<p>The widget keeps its own styles, so your site and the guide do not affect each other. You can set the colour and a light or dark theme. <a href="docs/embedding.html">All the options</a></p>
 </section>
-<section>
-<h2>Check a guide before customers see it</h2>
-<p>The editor and the command line tool look for the same mistakes:</p>
-<ul>
-<li>dead ends, and steps nothing leads to</li>
-<li>loops with no way out</li>
-<li>dates or numbers that no rule covers, leap years included</li>
-<li>images that are missing or have no description</li>
-</ul>
-<p><a href="editor/">Open the editor</a></p>
+<section class="faq">
+<h2>Questions people ask</h2>
+<h3>What is guidetree?</h3>
+<p>It is a small widget for a website. It asks a customer one question at a time and ends with a fix, a yes or no with the rule behind it, or a checklist. You may know this kind of tool as a decision tree, a troubleshooting wizard or a guided help flow.</p>
+<h3>Do I need a server or an account?</h3>
+<p>No. The widget and your guide are two static files, so any web host works. There is nothing to sign up for.</p>
+<h3>Can I make a guide without writing code?</h3>
+<p>Yes. The <a href="editor/">editor</a> has a form for every step, a live preview and a list of problems to fix. When you are done, download the guide or one finished web page.</p>
+<h3>What happens to the answers a customer gives?</h3>
+<p>They stay in the browser. Progress is kept for 30 days so the customer can carry on, and you can turn that off. Anything a customer types as text is never saved. A message reaches you only when the customer chooses to send it.</p>
+<h3>Can it work out a warranty or a return window?</h3>
+<p>Yes. A rule can say "within 2 years" or "older than 30 days". It counts calendar days in the time zone you set, and the result names the rule that decided it. The customer types the date, so confirm it before you act on it.</p>
 </section>
 </div>
-<footer>Open source under the MIT licence. The Hindi text still needs a review by a native speaker.</footer>
+<footer>Open source under the MIT licence. The Hindi text still needs a review by a native speaker. The headings use the <a href="site/national-park-LICENSE.txt">National Park</a> font, under the SIL Open Font License.</footer>
 </main>
 <script src="dist/guidetree.min.js"></script>
-<script>
-let widget;
-const signs = document.querySelectorAll('.sign');
-function show(name) {
-  widget?.destroy();
-  widget = guidetree.mount(document.getElementById('demo'), { guide: `samples/${name}.json` });
-  signs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.file === name)));
-  document.getElementById('edit').href = `editor/#sample=${name}`;
-}
-signs.forEach((b) => b.addEventListener('click', () => show(b.dataset.file)));
-const linked = /^#guidetree=([\w-]+)\//.exec(location.hash);
-show({ warranty: 'warranty', club: 'club', 'wifi-hi': 'wifi.hi' }[linked?.[1]] || 'wifi');
-</script>
+<script type="module" src="site/home.js"></script>
 </body>
 </html>

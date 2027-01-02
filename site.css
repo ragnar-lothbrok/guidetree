@@ -1,16 +1,33 @@
-:root{--bg:#eaf0eb;--paper:#fff;--ink:#17231d;--soft:#4c5c53;--line:#c3cfc6;--green:#0b5d3b;--yellow:#ffc83d;--red:#a8321a;--focus:#1457d9;
---sans:"Avenir Next",Avenir,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+/* The trail-map theme: every colour, size and font of the demo, the docs and the editor starts here. */
+@font-face{font-family:"National Park";src:url(site/national-park.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light dark;
+--bg:light-dark(#f3ecd8,#121a15);--paper:light-dark(#fffdf6,#1a251e);--tint:light-dark(#ece3c8,#243128);
+--ink:light-dark(#1d2a20,#f0ead8);--soft:light-dark(#57604f,#b5b9a4);--line:light-dark(#d3c6a0,#3b4a3e);--edge:light-dark(#7b7a62,#84907d);
+--green:light-dark(#1f4d36,#9bd0ae);--fill:#1f4d36;--fill-hover:#173b29;--ochre:light-dark(#b87508,#eab04c);--red:light-dark(#a5301a,#ff9f88);--focus:light-dark(#0f5a8a,#8cc4ea);
+--code:light-dark(#1d2a20,#0c120e);
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;--sign:"National Park",var(--sans);--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+--s1:8px;--s2:16px;--s3:24px;--s4:40px;--s5:64px;--round:5px;--quick:.15s ease-out}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans)}
-h1,h2,h3,p,ul,ol,pre{margin:0}
+h1,h2,h3,p,ul,ol,pre,figure{margin:0}
+h1,h2,h3{font-family:var(--sign);font-weight:700;text-wrap:balance}
 a{color:var(--green);text-underline-offset:3px}
 button,input,select,textarea{font:inherit;color:inherit}
+img{max-width:100%;height:auto}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:absolute;left:8px;top:-60px;background:#fff;padding:10px 16px;z-index:9}.skip:focus{top:8px}
-.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding:10px 18px;background:var(--green);color:#fff}
-.bar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}
-.bar nav{display:flex;gap:18px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;text-decoration:none}
-.logo svg{width:30px;height:30px}
+.skip{position:absolute;left:8px;top:-60px;background:var(--paper);padding:10px 16px;z-index:9}.skip:focus{top:8px}
+/* The header is a routed wooden trail sign: dark green, pale letters, an ochre edge. */
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding:8px 20px;background:var(--fill);color:#fbf4df;border-bottom:5px solid #d08a14}
+.bar a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
+.bar nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
+.bar :focus-visible{outline-color:#fbf4df}
+.logo{gap:10px;font:700 1.4rem/1 var(--sign);text-decoration:none}
+.logo svg{width:32px;height:32px}
+.theme{display:inline-flex;align-items:center;gap:8px;font-size:.92rem}
+.theme select{min-height:40px;padding:4px 8px;border:1.5px solid #fbf4df;border-radius:var(--round);background:var(--fill);color:#fbf4df}
+@media(max-width:600px){.bar{padding:6px 14px}.logo{font-size:1.2rem}.bar nav{gap:0 14px;font-size:.95rem}.theme{font-size:0;gap:0}.theme select{font-size:16px}}
+@media print{.bar nav,.skip{display:none}body{background:#fff}}

@@ -3,16 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>guidetree editor</title>
-<meta name="description" content="Make a guide, see it as a tree, try it as a customer and check it for mistakes. Everything stays in your browser.">
+<title>Decision tree editor for customer guides | guidetree</title>
+<meta name="description" content="Make a troubleshooting guide, eligibility check or checklist as a tree, try it as a customer and check it for dead ends. Free and in your browser.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/guidetree/editor/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="guidetree">
+<meta property="og:title" content="Decision tree editor for customer guides | guidetree">
+<meta property="og:description" content="Make a troubleshooting guide, eligibility check or checklist as a tree, try it as a customer and check it for dead ends. Free and in your browser.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/guidetree/editor/">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A guide drawn as a trail map, with the walked way marked and a flag at the result">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Decision tree editor for customer guides | guidetree">
+<meta name="twitter:description" content="Make a troubleshooting guide, eligibility check or checklist as a tree, try it as a customer and check it for dead ends. Free and in your browser.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../site.css">
+<script src="../site/theme.js"></script>
 <link rel="stylesheet" href="editor.css">
 </head>
 <body data-view="steps">
 <a class="skip" href="#steps">Skip to the steps</a>
 <header class="bar">
-<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree editor</a>
+<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29v-9M16 20C16 14 9 15 9 9M16 20c0-6 7-5 7-11" fill="none" stroke="#fbf4df" stroke-width="3.500" stroke-linecap="round"/><path d="M9 3l5 5-5 5-5-5z" fill="#eab04c"/><path d="M22 12V3l7 3-7 3" fill="#fbf4df" stroke="#fbf4df" stroke-width="2" stroke-linejoin="round"/></svg>guidetree editor</a>
 <nav aria-label="Site"><a href="../docs/guide-format.html">Guide format</a></nav>
 </header>
 <section class="tools" aria-label="Guide file">
@@ -37,7 +53,7 @@
 </nav>
 <main>
 <h1 class="vh">Guide editor</h1>
-<section class="panel" id="steps" aria-labelledby="hs" tabindex="-1"><h2 id="hs">Steps</h2><div id="tree"></div></section>
+<section class="panel" id="steps" aria-labelledby="hs" tabindex="-1"><h2 id="hs">Steps</h2><div class="find"><label for="find">Find a step</label><input type="search" id="find" autocomplete="off"><p class="hint" id="found" role="status"></p></div><div id="tree"></div></section>
 <section class="panel" id="check" aria-labelledby="hc"><h2 id="hc">Check</h2><div id="problems"></div></section>
 <section class="panel" id="edit" aria-labelledby="he"><h2 id="he" tabindex="-1">Edit</h2><div id="form"></div></section>
 <section class="panel" id="preview" aria-labelledby="hp"><div class="head"><h2 id="hp">Preview</h2><button type="button" id="jump">Show the step I am editing</button></div><div id="widget"></div></section>
@@ -46,7 +62,7 @@
 <dialog id="jsonbox" aria-labelledby="hj"><form method="dialog"><h2 id="hj">Edit JSON</h2><label class="vh" for="source">Guide as JSON</label><textarea id="source" spellcheck="false"></textarea><p class="err" id="sourceerror" role="alert"></p><div class="acts"><button type="button" class="strong" id="apply">Apply</button><button value="cancel">Cancel</button></div></form></dialog>
 <dialog id="usebox" aria-labelledby="hu"><form method="dialog"><h2 id="hu">Use this guide</h2><p id="usewarn"></p>
 <h3>Add it to your site</h3><p>Put the guide file and <a href="../dist/guidetree.min.js" download>guidetree.min.js</a> on your site, then add this where the guide should appear:</p><pre tabindex="0"><code id="snippet"></code></pre>
-<div class="acts"><button type="button" class="strong" id="download">Download the guide</button><button type="button" id="page">Download as one web page</button><button value="close">Close</button></div></form></dialog>
+<div class="acts"><button type="button" class="strong" id="download">Download the guide</button><button type="button" id="page">Download as one web page</button><button type="button" id="outline">Download as an outline (.md)</button><button value="close">Close</button></div></form></dialog>
 <noscript>The editor needs JavaScript.</noscript>
 <script src="../dist/editor.min.js"></script>
 </body>

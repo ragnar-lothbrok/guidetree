@@ -3,7 +3,7 @@
 import { today as todayDay, toDay, toIso, isTimeZone } from './dates.js';
 import { DATE_KEYS, NUMBER_KEYS, decimalsOf, domain, gaps, rangeOf } from './ranges.js';
 import {
-  FINAL, KINDS, MAX_TEXT, STEP_TYPES, answersOf, choicesOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list,
+  FINAL, FORMATS, KINDS, MAX_TEXT, STEP_TYPES, answersOf, choicesOf, conditionsOf, exits, getStep, idOf, isAnswered, isObject, list, maxLengthOf,
   phoneDigits, reachable, rulesOf, safeImage, safeLink, stepIds, text,
 } from './guide.js';
 import { TRANSLATION_FIELDS } from './translate.js';
@@ -39,7 +39,7 @@ export const STEP_FIELDS = {
   question: [...COMMON, 'options'],
   instruction: [...COMMON, 'list', 'options', 'next'],
   multiple: [...COMMON, 'options', 'min', 'next'],
-  text: [...COMMON, 'label', 'optional', 'maxLength', 'next'],
+  text: [...COMMON, 'label', 'optional', 'minLength', 'maxLength', 'format', 'next'],
   date: [...COMMON, 'label', 'min', 'max', 'allowFuture', 'rules'],
   number: [...COMMON, 'label', 'unit', 'min', 'max', 'decimals', 'rules'],
   checklist: [...COMMON, 'items', 'links'],
@@ -50,7 +50,7 @@ export const SUPPORT_FIELDS = ['whatsapp', 'email', 'phone'];
 export const RULE_FIELDS = ['id', 'next', 'rule', 'reason', 'otherwise', 'comment'];
 export const FIELDS = {
   options: ['id', 'label', 'note', 'next', 'rule', 'reason', 'comment'],
-  choices: ['id', 'label', 'note', 'comment'],
+  choices: ['id', 'label', 'note', 'next', 'rule', 'reason', 'comment'],
   items: ['id', 'label', 'note', 'optional', 'link', 'showIf', 'comment'],
   links: ['label', 'url', 'comment'],
 };
@@ -193,6 +193,12 @@ export function checkGuide(guide, { repeated = [], now = new Date() } = {}) {
     if (step.type === 'text') {
       if (step.maxLength !== undefined && !(Number.isInteger(step.maxLength) && step.maxLength >= 1 && step.maxLength <= MAX_TEXT)) {
         report('bad-format', id, `"maxLength" must be a whole number from 1 to ${MAX_TEXT}.`, 'maxLength');
+      }
+      if (step.minLength !== undefined && !(Number.isInteger(step.minLength) && step.minLength >= 1 && step.minLength <= maxLengthOf(step))) {
+        report('bad-format', id, `"minLength" must be a whole number from 1 to ${maxLengthOf(step)}, the longest answer allowed.`, 'minLength');
+      }
+      if (step.format !== undefined && !Object.hasOwn(FORMATS, text(step.format))) {
+        report('bad-format', id, `"format" must be one of: ${Object.keys(FORMATS).join(', ')}.`, 'format');
       }
       if (step.optional !== undefined && typeof step.optional !== 'boolean') report('bad-format', id, '"optional" must be true or false.', 'optional');
     }

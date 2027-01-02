@@ -9,14 +9,14 @@ const GUIDE_KEYS = {
 const CONTACT_KEYS = ['whatsapp', 'email', 'phone'];
 const STEP_KEYS = {
   type: 'type', next: 'next', label: 'label', unit: 'unit', outcome: 'outcome', comment: 'comment',
-  min: 'min', max: 'max', decimals: 'decimals', 'max length': 'maxLength', optional: 'optional', 'allow future': 'allowFuture',
+  min: 'min', max: 'max', decimals: 'decimals', 'max length': 'maxLength', 'min length': 'minLength', format: 'format', optional: 'optional', 'allow future': 'allowFuture',
 };
 const PART_KEYS = ['id', 'note', 'rule', 'reason', 'link', 'optional', 'only if', 'comment'];
 const UNITS = { day: 'Days', days: 'Days', month: 'Months', months: 'Months', year: 'Years', years: 'Years' };
 
 const yes = (v) => /^(yes|true)$/i.test(v);
 const no = (v) => /^(no|false)$/i.test(v);
-const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40);
+export const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40);
 
 /** Reads one limit, such as "within 365 days" or "at least 5". Returns the fields of a rule, or null. */
 function limit(phrase, type) {
@@ -143,7 +143,7 @@ export function fromMarkdown(source) {
 
   function setting(s, key, value, i) {
     if (['min', 'max'].includes(key) && /^\d{4}-\d{2}-\d{2}$/.test(value)) s.data[key] = value;
-    else if (['min', 'max', 'decimals', 'maxLength'].includes(key)) {
+    else if (['min', 'max', 'decimals', 'maxLength', 'minLength'].includes(key)) {
       if (/^-?\d+(\.\d+)?$/.test(value)) s.data[key] = Number(value);
       else complain(i, `"${key}" must be a number.`);
     } else if (['optional', 'allowFuture'].includes(key)) {
@@ -224,12 +224,13 @@ export function fromMarkdown(source) {
       });
       for (const b of [...items, ...plain]) complain(b.line, 'Write each rule as "- limit -> step", for example "- within 30 days -> yes".');
     } else if (d.type === 'multiple') {
-      d.options = plain.map((b, n) => {
-        const o = { id: name(b, slug(b.label) || `option-${n + 1}`), label: b.label };
-        extra(b, o, ['note', 'comment']);
+      const boxes = s.bullets.filter((b) => !b.item);
+      d.options = boxes.map((b, n) => {
+        const o = { id: name(b, slug(b.label) || `option-${n + 1}`), label: b.label, ...(b.next ? { next: b.next } : {}) };
+        extra(b, o, ['note', 'rule', 'reason', 'comment']);
         return o;
       });
-      for (const b of [...arrows, ...items]) complain(b.line, 'In a "choose all that apply" step the boxes have no arrow. Put one "next: step" line in the step.');
+      for (const b of items) complain(b.line, 'Write the boxes of a "choose all that apply" step as "- Box", without [ ].');
     } else if (d.type === 'question' || d.type === 'instruction') {
       if (arrows.length) {
         d.options = arrows.map((b, n) => {

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const FILL = { blue: ['#dbeafe', '#3b82f6'], green: ['#dcfce7', '#16a34a'], amber: ['#fef3c7', '#d97706'], grey: ['#f3f4f6', '#6b7280'], violet: ['#ede9fe', '#7c3aed'] };
+const FILL = { blue: ['#dbe9f0', '#27617d'], green: ['#dcebdc', '#1f6b42'], amber: ['#fbe6b8', '#b87508'], grey: ['#f4eedb', '#7b7a62'], violet: ['#f3ddd2', '#a5301a'] };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROW = 18;
 
@@ -48,7 +48,7 @@ function architecture() {
   f.group('host', 480, 20, 230, 480, 'Any static web host');
   f.group('customer', 790, 20, 370, 380, "Customer's browser");
   f.node('md', 'grey', 40, 65, 160, 54, 'Markdown outline', ['.md']);
-  f.node('cli', 'blue', 40, 185, 160, 54, 'Command line tool', ['check, convert, page']);
+  f.node('cli', 'blue', 40, 185, 160, 54, 'Command line tool', ['check, page, convert,', 'outline, words']);
   f.node('json', 'green', 40, 305, 160, 54, 'Guide file', ['.json']);
   f.node('editor', 'blue', 40, 425, 160, 54, 'Visual editor', ['opens .json and .md']);
   f.node('draft', 'amber', 245, 425, 135, 54, 'Draft', ['localStorage']);
@@ -163,7 +163,7 @@ export const MODEL = {
   Guide: ['guidetree: always 1', 'id', 'kind', 'title', 'intro', 'note', 'language', 'languageName', 'timeZone', 'start: a step', 'stuck: a step', 'support', 'translations', 'steps'],
   Support: ['whatsapp', 'email', 'phone'],
   Translation: ['name', 'title', 'intro', 'note', 'steps: words only'],
-  Step: ['type: one of nine', 'title', 'text', 'image', 'next: a step', 'options', 'rules', 'items', 'links', 'list', 'label', 'unit', 'min', 'max', 'decimals', 'allowFuture', 'maxLength', 'optional', 'outcome'],
+  Step: ['type: one of nine', 'title', 'text', 'image', 'next: a step', 'options', 'rules', 'items', 'links', 'list', 'label', 'unit', 'min', 'max', 'decimals', 'allowFuture', 'minLength', 'maxLength', 'format', 'optional', 'outcome'],
   Option: ['id', 'label', 'note', 'next: a step', 'rule', 'reason'],
   Rule: ['id', 'next: a step', 'rule', 'reason', 'withinDays', 'withinMonths', 'withinYears', 'olderThanDays', 'olderThanMonths', 'olderThanYears', 'onOrAfter', 'onOrBefore', 'future', 'min', 'max', 'above', 'below', 'otherwise'],
   Item: ['id', 'label', 'note', 'optional', 'link', 'showIf'],

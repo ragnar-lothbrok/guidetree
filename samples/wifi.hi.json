@@ -3,6 +3,7 @@
   "id": "wifi-hi",
   "kind": "troubleshooter",
   "language": "hi",
+  "languageName": "हिन्दी",
   "title": "Wi-Fi नहीं चल रहा",
   "intro": "लैंटर्न लेन इंटरनेट (एक काल्पनिक कंपनी)",
   "note": "इस अनुवाद की किसी हिन्दी भाषी से जाँच होना बाकी है।",
@@ -50,6 +51,73 @@
       "type": "support",
       "title": "अब हम आपकी मदद करेंगे",
       "text": "हमें यह संदेश भेजें। इसमें लिखा है कि आपने अब तक क्या किया है।"
+    }
+  },
+  "translations": {
+    "en": {
+      "name": "English",
+      "steps": {
+        "light": {
+          "title": "What does the internet light on the router show?",
+          "text": "It is the light marked with a globe.",
+          "imageAlt": "Front of a router with three lights: power on the left, internet with a globe in the middle, and Wi-Fi on the right.",
+          "options": {
+            "off": {
+              "label": "No lights at all"
+            },
+            "red": {
+              "label": "Red or blinking"
+            },
+            "green": {
+              "label": "Steady green"
+            }
+          }
+        },
+        "power": {
+          "title": "Check the power",
+          "imageAlt": "Back of a router. The round power socket is on the left, next to the power button.",
+          "list": [
+            "Push the power plug firmly into the router and the wall socket.",
+            "Try a different wall socket.",
+            "Press the power button on the back of the router."
+          ],
+          "options": {
+            "on": {
+              "label": "The lights came on"
+            },
+            "still-off": {
+              "label": "Still no lights"
+            }
+          }
+        },
+        "restart": {
+          "title": "Restart the router",
+          "list": [
+            "Unplug the router.",
+            "Wait 30 seconds.",
+            "Plug it back in and wait 3 minutes."
+          ],
+          "options": {
+            "fixed": {
+              "label": "The light is green now"
+            },
+            "same": {
+              "label": "No change"
+            }
+          }
+        },
+        "fixed": {
+          "title": "Your Wi-Fi is working again",
+          "text": "If it drops again this week, tell us."
+        },
+        "help": {
+          "title": "Let us take it from here",
+          "text": "Send us this message. It lists what you have done so far."
+        }
+      },
+      "title": "Wi-Fi not working",
+      "intro": "Lantern Lane Internet (a made-up company)",
+      "note": "The Hindi words still need a check by a Hindi speaker."
     }
   }
 }

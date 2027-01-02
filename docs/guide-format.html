@@ -3,16 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>guidetree docs: guide format</title>
-<meta name="description" content="Every field of a guidetree guide file: steps, answers, date and number rules, checklists and links.">
+<title>Decision tree JSON format: every field | guidetree</title>
+<meta name="description" content="Every field of a guidetree guide file: questions, dates, numbers, tick boxes, typed answers, checklists, results, translations and images, with examples.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/guidetree/docs/guide-format.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="guidetree">
+<meta property="og:title" content="Decision tree JSON format: every field | guidetree">
+<meta property="og:description" content="Every field of a guidetree guide file: questions, dates, numbers, tick boxes, typed answers, checklists, results, translations and images, with examples.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/guidetree/docs/guide-format.html">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A guide drawn as a trail map, with the walked way marked and a flag at the result">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Decision tree JSON format: every field | guidetree">
+<meta name="twitter:description" content="Every field of a guidetree guide file: questions, dates, numbers, tick boxes, typed answers, checklists, results, translations and images, with examples.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../site.css">
+<script src="../site/theme.js"></script>
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree</a>
+<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29v-9M16 20C16 14 9 15 9 9M16 20c0-6 7-5 7-11" fill="none" stroke="#fbf4df" stroke-width="3.500" stroke-linecap="round"/><path d="M9 3l5 5-5 5-5-5z" fill="#eab04c"/><path d="M22 12V3l7 3-7 3" fill="#fbf4df" stroke="#fbf4df" stroke-width="2" stroke-linejoin="round"/></svg>guidetree</a>
 <nav aria-label="Site"><a href="../">Demo</a><a href="../editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
 </header>
 <div class="doc">
@@ -58,17 +74,19 @@
 <p>Every step has these fields:</p>
 <div class="scroll wide" tabindex="0" role="region" aria-label="Table 2: Field, Needed, What it is"><table><thead><tr><th scope="col">Field</th><th scope="col">Needed</th><th scope="col">What it is</th></tr></thead><tbody><tr><td><code>type</code></td><td>Yes</td><td>One of the nine types below.</td></tr><tr><td><code>title</code></td><td>Yes</td><td>The question or heading.</td></tr><tr><td><code>text</code></td><td>No</td><td>More explanation. An empty line starts a new paragraph.</td></tr><tr><td><code>image</code></td><td>No</td><td>An object with <code>src</code> (the address) and <code>alt</code> (a description for people who cannot see it; use <code>&quot;&quot;</code> only for decoration).</td></tr><tr><td><code>comment</code></td><td>No</td><td>A note for other guide writers. It is not shown, but the file is public, so keep private notes out of it.</td></tr></tbody></table></div>
 <p>All text is shown as plain text. HTML and Markdown are not supported.</p>
-<div class="scroll wide" tabindex="0" role="region" aria-label="Table 3: Type, What it does, Its own fields"><table><thead><tr><th scope="col">Type</th><th scope="col">What it does</th><th scope="col">Its own fields</th></tr></thead><tbody><tr><td><code>question</code></td><td>Shows answers as buttons.</td><td><code>options</code></td></tr><tr><td><code>instruction</code></td><td>Tells the customer to do something.</td><td><code>list</code> (numbered actions, one text line each), then either <code>next</code> (a Continue button) or <code>options</code> (to ask whether it worked)</td></tr><tr><td><code>multiple</code></td><td>"Choose all that apply": boxes to tick, then Continue.</td><td><code>options</code> (each with <code>id</code>, <code>label</code> and optionally <code>note</code>), <code>next</code>, and optionally <code>min</code> (the least number of boxes to tick; the default is 0, so the customer may tick none)</td></tr><tr><td><code>text</code></td><td>Asks the customer to type one short line, such as a model or order number.</td><td><code>next</code>, and optionally <code>label</code>, <code>maxLength</code> (1 to 200 characters; the default is 60) and <code>optional</code> (<code>true</code> lets the customer leave it empty)</td></tr><tr><td><code>date</code></td><td>Asks for a date and picks a rule.</td><td><code>rules</code>, and optionally <code>label</code>, <code>min</code>, <code>max</code>, <code>allowFuture</code></td></tr><tr><td><code>number</code></td><td>Asks for a number and picks a rule.</td><td><code>rules</code>, and optionally <code>label</code>, <code>unit</code>, <code>min</code>, <code>max</code>, <code>decimals</code> (0 to 6; the default is whole numbers)</td></tr><tr><td><code>checklist</code></td><td>Ends the guide with a list to tick, print or share.</td><td><code>items</code>, and optionally <code>links</code></td></tr><tr><td><code>support</code></td><td>Ends the guide with a message that lists what the customer tried.</td><td><code>links</code> (optional)</td></tr><tr><td><code>end</code></td><td>Ends the guide with a result.</td><td><code>outcome</code> (<code>good</code>, <code>bad</code> or <code>info</code>, which sets the icon) and <code>links</code></td></tr></tbody></table></div>
+<div class="scroll wide" tabindex="0" role="region" aria-label="Table 3: Type, What it does, Its own fields"><table><thead><tr><th scope="col">Type</th><th scope="col">What it does</th><th scope="col">Its own fields</th></tr></thead><tbody><tr><td><code>question</code></td><td>Shows answers as buttons.</td><td><code>options</code></td></tr><tr><td><code>instruction</code></td><td>Tells the customer to do something.</td><td><code>list</code> (numbered actions, one text line each), then either <code>next</code> (a Continue button) or <code>options</code> (to ask whether it worked)</td></tr><tr><td><code>multiple</code></td><td>"Choose all that apply": boxes to tick, then Continue.</td><td><code>options</code> (each with <code>id</code>, <code>label</code> and optionally <code>note</code>, <code>next</code>, <code>rule</code>, <code>reason</code>), <code>next</code>, and optionally <code>min</code> (the least number of boxes to tick; the default is 0, so the customer may tick none)</td></tr><tr><td><code>text</code></td><td>Asks the customer to type one short line, such as a model or order number.</td><td><code>next</code>, and optionally <code>label</code>, <code>maxLength</code> (1 to 200 characters; the default is 60), <code>minLength</code>, <code>format</code> (<code>digits</code> or <code>letters-digits</code>) and <code>optional</code> (<code>true</code> lets the customer leave it empty)</td></tr><tr><td><code>date</code></td><td>Asks for a date and picks a rule.</td><td><code>rules</code>, and optionally <code>label</code>, <code>min</code>, <code>max</code>, <code>allowFuture</code></td></tr><tr><td><code>number</code></td><td>Asks for a number and picks a rule.</td><td><code>rules</code>, and optionally <code>label</code>, <code>unit</code>, <code>min</code>, <code>max</code>, <code>decimals</code> (0 to 6; the default is whole numbers)</td></tr><tr><td><code>checklist</code></td><td>Ends the guide with a list to tick, print or share.</td><td><code>items</code>, and optionally <code>links</code></td></tr><tr><td><code>support</code></td><td>Ends the guide with a message that lists what the customer tried.</td><td><code>links</code> (optional)</td></tr><tr><td><code>end</code></td><td>Ends the guide with a result.</td><td><code>outcome</code> (<code>good</code>, <code>bad</code> or <code>info</code>, which sets the icon) and <code>links</code></td></tr></tbody></table></div>
 
 <h3 id="options">Options (answers)</h3>
 <div class="scroll wide" tabindex="0" role="region" aria-label="Table 4: Field, Needed, What it is"><table><thead><tr><th scope="col">Field</th><th scope="col">Needed</th><th scope="col">What it is</th></tr></thead><tbody><tr><td><code>id</code></td><td>Recommended</td><td>A short name. Saved progress and checklist conditions use it. Without one, the position (1, 2, 3) is used, so adding an answer in the middle would confuse returning customers.</td></tr><tr><td><code>label</code></td><td>Yes</td><td>The text on the button.</td></tr><tr><td><code>next</code></td><td>Yes</td><td>The step this answer leads to.</td></tr><tr><td><code>note</code></td><td>No</td><td>Small print under the label.</td></tr><tr><td><code>rule</code></td><td>No</td><td>The name of the rule behind this answer, shown with the result.</td></tr><tr><td><code>reason</code></td><td>No</td><td>Why this answer leads to the result, shown with the result.</td></tr><tr><td><code>comment</code></td><td>No</td><td>A note for guide writers.</td></tr></tbody></table></div>
 
 <h3 id="multiple">Choose all that apply</h3>
-<p>A <code>multiple</code> step does not branch. Every customer goes on to the same <code>next</code> step, whatever they tick. What they ticked decides which <a href="#items">checklist items</a> show later, and it is listed in the message for support. An option here has no <code>next</code>, <code>rule</code> or <code>reason</code>, and its <code>id</code> must not contain a comma.</p>
+<p>Customers go on to the <code>next</code> step of the step itself. What they ticked decides which <a href="#items">checklist items</a> show later, and it is listed in the message for support. An <code>id</code> here must not contain a comma.</p>
+<p>A box that matters more than the others can have its own <code>next</code>. If it is ticked, the customer goes there instead. If several such boxes are ticked, the first one in the list decides, so put the most serious one at the top. Its <code>rule</code> and <code>reason</code> are shown with the result.</p>
 <pre tabindex="0"><code>&quot;signs&quot;: {
   &quot;type&quot;: &quot;multiple&quot;,
   &quot;title&quot;: &quot;What do you see?&quot;,
   &quot;options&quot;: [
+    { &quot;id&quot;: &quot;smoke&quot;, &quot;label&quot;: &quot;Smoke or a burning smell&quot;, &quot;next&quot;: &quot;unplug&quot; },
     { &quot;id&quot;: &quot;blank&quot;, &quot;label&quot;: &quot;The page comes out blank&quot; },
     { &quot;id&quot;: &quot;code&quot;, &quot;label&quot;: &quot;An error code on the screen&quot; }
   ],
@@ -84,6 +102,7 @@
   &quot;maxLength&quot;: 20,
   &quot;next&quot;: &quot;signs&quot;
 }</code></pre>
+<p>A typed answer can be held to a shape. <code>"format": "digits"</code> takes digits only, and <code>"format": "letters-digits"</code> takes letters and digits, in any script. Spaces and hyphens are fine in both. <code>minLength</code> sets the shortest answer. There is no way to give a pattern of your own, because a badly written pattern can freeze the customer's page.</p>
 <p class="note">What a customer types is not saved in the browser. If they close the page and come back, they are taken to the text step and asked to type it again. The answers before it are kept, and the ones after it have to be given again. A text step near the end keeps that short. One at the very start means a returning customer starts again. Line breaks are turned into spaces. Do not ask for passwords, card numbers or anything else that should not be in a message.</p>
 
 <h2 id="rules">Rules for dates and numbers</h2>
@@ -155,11 +174,12 @@
 <div class="scroll wide" tabindex="0" role="region" aria-label="Table 9: Field, Where, What it is"><table><thead><tr><th scope="col">Field</th><th scope="col">Where</th><th scope="col">What it is</th></tr></thead><tbody><tr><td><code>name</code></td><td>The language</td><td>The name of the language as its readers write it. It is the text on the language button.</td></tr><tr><td><code>title</code>, <code>intro</code>, <code>note</code></td><td>The guide</td><td>The same fields as in the guide.</td></tr><tr><td><code>steps</code></td><td>The guide</td><td>The words of each step, by step name.</td></tr><tr><td><code>title</code>, <code>text</code>, <code>label</code>, <code>unit</code></td><td>A step</td><td>The same fields as in the step.</td></tr><tr><td><code>list</code></td><td>A step</td><td>The numbered actions, in the same order as in the step.</td></tr><tr><td><code>imageAlt</code></td><td>A step</td><td>The description of the image.</td></tr><tr><td><code>links</code></td><td>A step</td><td>The labels of the link buttons, as a list of text in the same order. Addresses are not translated.</td></tr><tr><td><code>options</code></td><td>A step</td><td>By option id: <code>label</code>, <code>note</code>, <code>rule</code>, <code>reason</code>.</td></tr><tr><td><code>rules</code></td><td>A step</td><td>By rule id: <code>rule</code> and <code>reason</code>. Placeholders such as <code>{lastDay}</code> work as usual.</td></tr><tr><td><code>items</code></td><td>A step</td><td>By item id: <code>label</code> and <code>note</code>.</td></tr></tbody></table></div>
 <ul>
 <li>The widget opens in the language set with <code>data-language</code>, or else the language of the page (<code>&lt;html lang&gt;</code>), if the guide has it. Otherwise it opens in the guide's own <code>language</code>. It does not read the browser's language settings.</li>
-<li>When a guide has translations, the widget shows a button for each language. Changing language keeps the customer's place, answers and ticks. The choice lasts until the page is closed and is not saved.</li>
+<li>When a guide has translations, the widget shows a button for each language. Changing language keeps the customer's place, answers and ticks. The choice is saved with their progress.</li>
 <li>Words that have no translation show in the guide's own language, and the checker lists them as <code>missing-translation</code>.</li>
 <li>Buttons such as Back and Continue come from the <a href="embedding.html#languages">interface language files</a>, which are separate. If there is no file for a language, those buttons are in English.</li>
 <li>Saved progress is shared between the languages of one guide.</li>
-<li>The <a href="../editor/">editor</a> has boxes for the translated words. Add a language in the guide settings, then open each step.</li>
+<li>The <a href="../editor/">editor</a> has boxes for the translated words. Add a language in the guide settings, then open each step. Or download a table for a translator there, and put it back when it is filled in.</li>
+<li><a href="../samples/wifi.hi.json">wifi.hi.json</a> is a guide in Hindi with its English words inside. The Hindi still needs a check by a native speaker.</li>
 <li>A <a href="markdown.html">Markdown outline</a> cannot hold translations. <code>guidetree convert</code> keeps the ones already in the JSON file when the guide id is the same.</li>
 </ul>
 
@@ -168,7 +188,7 @@
 <p>Links never open the middle of an eligibility check, because skipping a rule could give the wrong result. The same goes for a checklist that depends on earlier answers.</p>
 
 </main>
-<footer>guidetree is open source under the MIT licence. These pages describe version 0.2.0. The companies, the club and the contact details in the examples are made up.</footer>
+<footer>guidetree is open source under the MIT licence. These pages describe the newest files, which are ahead of version 0.2.0. The <a href="https://github.com/ragnar-lothbrok/guidetree/blob/main/CHANGELOG.md">changelog</a> lists what was added. The companies, the club and the contact details in the examples are made up.</footer>
 </div>
 </body>
 </html>

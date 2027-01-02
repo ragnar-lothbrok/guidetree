@@ -7,42 +7,43 @@
 <text x="492" y="42" text-anchor="start" font-weight="700" fill="#4b5563">Any static web host</text>
 <rect x="790" y="20" width="370" height="380" rx="7" fill="none" stroke="#9ca3af" stroke-dasharray="6 4"/>
 <text x="802" y="42" text-anchor="start" font-weight="700" fill="#4b5563">Customer's browser</text>
-<rect x="40" y="65" width="160" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280"/>
+<rect x="40" y="65" width="160" height="54" rx="7" fill="#f4eedb" stroke="#7b7a62"/>
 <text x="120" y="89" text-anchor="middle" font-weight="700">Markdown outline</text>
 <text x="120" y="105" text-anchor="middle" fill="#4b5563">.md</text>
-<rect x="40" y="185" width="160" height="54" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
-<text x="120" y="209" text-anchor="middle" font-weight="700">Command line tool</text>
-<text x="120" y="225" text-anchor="middle" fill="#4b5563">check, convert, page</text>
-<rect x="40" y="305" width="160" height="54" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="40" y="185" width="160" height="54" rx="7" fill="#dbe9f0" stroke="#27617d"/>
+<text x="120" y="201" text-anchor="middle" font-weight="700">Command line tool</text>
+<text x="120" y="217" text-anchor="middle" fill="#4b5563">check, page, convert,</text>
+<text x="120" y="233" text-anchor="middle" fill="#4b5563">outline, words</text>
+<rect x="40" y="305" width="160" height="54" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="120" y="329" text-anchor="middle" font-weight="700">Guide file</text>
 <text x="120" y="345" text-anchor="middle" fill="#4b5563">.json</text>
-<rect x="40" y="425" width="160" height="54" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<rect x="40" y="425" width="160" height="54" rx="7" fill="#dbe9f0" stroke="#27617d"/>
 <text x="120" y="449" text-anchor="middle" font-weight="700">Visual editor</text>
 <text x="120" y="465" text-anchor="middle" fill="#4b5563">opens .json and .md</text>
-<rect x="245" y="425" width="135" height="54" rx="7" fill="#fef3c7" stroke="#d97706"/>
+<rect x="245" y="425" width="135" height="54" rx="7" fill="#fbe6b8" stroke="#b87508"/>
 <text x="312.5" y="449" text-anchor="middle" font-weight="700">Draft</text>
 <text x="312.5" y="465" text-anchor="middle" fill="#4b5563">localStorage</text>
-<rect x="505" y="65" width="180" height="54" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<rect x="505" y="65" width="180" height="54" rx="7" fill="#dbe9f0" stroke="#27617d"/>
 <text x="595" y="97" text-anchor="middle" font-weight="700">guidetree.min.js</text>
-<rect x="505" y="185" width="180" height="54" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="505" y="185" width="180" height="54" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="595" y="209" text-anchor="middle" font-weight="700">Standalone page</text>
 <text x="595" y="225" text-anchor="middle" fill="#4b5563">one .html file</text>
-<rect x="505" y="305" width="180" height="54" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="505" y="305" width="180" height="54" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="595" y="337" text-anchor="middle" font-weight="700">Guide file and images</text>
-<rect x="810" y="65" width="150" height="54" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<rect x="810" y="65" width="150" height="54" rx="7" fill="#dbe9f0" stroke="#27617d"/>
 <text x="885" y="89" text-anchor="middle" font-weight="700">Embed script</text>
 <text x="885" y="105" text-anchor="middle" fill="#4b5563">src/embed.js</text>
-<rect x="810" y="185" width="150" height="174" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<rect x="810" y="185" width="150" height="174" rx="7" fill="#dbe9f0" stroke="#27617d"/>
 <text x="885" y="261" text-anchor="middle" font-weight="700">Widget</text>
 <text x="885" y="277" text-anchor="middle" fill="#4b5563">in a shadow root</text>
 <text x="885" y="293" text-anchor="middle" fill="#4b5563">src/widget.js</text>
-<rect x="1020" y="185" width="120" height="54" rx="7" fill="#dbeafe" stroke="#3b82f6"/>
+<rect x="1020" y="185" width="120" height="54" rx="7" fill="#dbe9f0" stroke="#27617d"/>
 <text x="1080" y="209" text-anchor="middle" font-weight="700">Session, rules</text>
 <text x="1080" y="225" text-anchor="middle" fill="#4b5563">src/session.js</text>
-<rect x="1020" y="305" width="120" height="54" rx="7" fill="#fef3c7" stroke="#d97706"/>
+<rect x="1020" y="305" width="120" height="54" rx="7" fill="#fbe6b8" stroke="#b87508"/>
 <text x="1080" y="329" text-anchor="middle" font-weight="700">Saved progress</text>
 <text x="1080" y="345" text-anchor="middle" fill="#4b5563">localStorage</text>
-<rect x="790" y="446" width="370" height="54" rx="7" fill="#ede9fe" stroke="#7c3aed"/>
+<rect x="790" y="446" width="370" height="54" rx="7" fill="#f3ddd2" stroke="#a5301a"/>
 <text x="975" y="478" text-anchor="middle" font-weight="700">Customer's own WhatsApp, mail or phone app</text>
 <polyline points="120,119 120,185" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)"/>
 <polyline points="120,239 120,305" fill="none" stroke="#374151" stroke-width="1.4" marker-end="url(#arrow)" marker-start="url(#arrow)"/>

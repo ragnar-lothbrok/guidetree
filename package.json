@@ -1,14 +1,19 @@
 {
   "name": "guidetree",
   "version": "0.2.0",
-  "description": "A small widget that walks a customer through a few questions to a fix, a decision or a checklist. No server needed.",
+  "description": "Website widget for troubleshooting guides, eligibility checks and checklists. Walks a customer through a few questions to the answer, like a decision tree. No server needed.",
   "keywords": [
     "decision-tree",
+    "troubleshooting",
     "troubleshooter",
+    "guided-help",
     "checklist",
     "eligibility",
+    "warranty",
     "customer-support",
+    "self-service",
     "widget",
+    "no-dependencies",
     "accessibility"
   ],
   "license": "MIT",
@@ -32,7 +37,9 @@
     "bin",
     "src",
     "dist",
-    "samples"
+    "samples",
+    "examples",
+    "languages"
   ],
   "engines": {
     "node": ">=20.10"

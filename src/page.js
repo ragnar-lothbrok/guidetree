@@ -13,7 +13,7 @@ export function buildPage(guide, widgetSource) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(text(guide.title))}</title>
-<style>body{margin:0;padding:16px;font:17px/1.5 system-ui,sans-serif;background:#eef2ee}main{max-width:640px;margin:0 auto}</style>
+<style>body{margin:0;padding:16px;font:17px/1.5 system-ui,sans-serif;background:#f3ecd8}main{max-width:640px;margin:0 auto}</style>
 </head>
 <body>
 <main>

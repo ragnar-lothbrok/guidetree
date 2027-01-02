@@ -2,6 +2,8 @@ import { mount } from '../src/widget.js';
 import { checkGuide, checkImages, imagesOf } from '../src/check.js';
 import { parseGuide } from '../src/json.js';
 import { fromMarkdown } from '../src/markdown.js';
+import { toMarkdown } from '../src/outline.js';
+import { fromSheet, toSheet } from '../src/sheet.js';
 import { TRANSLATION_FIELDS, languagesOf } from '../src/translate.js';
 import { buildPage } from '../src/page.js';
 import { h } from '../src/dom.js';
@@ -93,7 +95,7 @@ function step(from, to) {
 
 function preview() {
   widget?.destroy();
-  widget = mount($('widget'), { guide: structuredClone(guide), base, resume: false, links: false });
+  widget = mount($('widget'), { guide: structuredClone(guide), base, resume: false, links: false, get language() { return text(guide.language) || undefined; } });
   here = text(guide.start);
 }
 
@@ -121,6 +123,7 @@ function select(id, focus = true) {
 // Tree
 
 function drawTree() {
+  const wanted = $('find').value.trim().toLowerCase();
   const shown = new Set();
   const count = (id) => problems.filter((p) => p.step === id && p.level === 'error').length;
 
@@ -153,6 +156,15 @@ function drawTree() {
     return h('ul', { class: 'tree' }, items);
   }
 
+  if (wanted) {
+    // Looks in everything the customer can read at a step, and in its id.
+    const found = stepIds(guide).filter((id) => getStep(guide, id) && `${id}\n${stepText(getStep(guide, id))}`.toLowerCase().includes(wanted));
+    $('found').textContent = found.length ? `${found.length} of ${stepIds(guide).length} steps` : 'No step has these words.';
+    $('tree').replaceChildren(h('ul', { class: 'tree' }, found.map((id) => h('li', {}, node(id)))));
+    return;
+  }
+  $('found').textContent = '';
+
   const parts = [
     h('button', { type: 'button', class: 'node', 'aria-current': selected === '' && 'true', onclick: () => select('') },
       h('span', {}, text(guide.title) || 'Untitled guide', h('small', {}, 'Guide settings'))),
@@ -166,7 +178,11 @@ function drawTree() {
   $('tree').replaceChildren(...parts);
 }
 
+const stepText = (s) => [s.title, s.text, s.label, ...(Array.isArray(s.list) ? s.list : []),
+  ...[...list(s.options), ...list(s.rules), ...list(s.items), ...list(s.links)].flatMap((p) => [p.label, p.note, p.rule, p.reason])].map(text).join('\n');
+
 function wayName(way, s) {
+  if (way.where === 'next') return 'Otherwise';
   if (way.where === 'options') return text(way.part.label) || 'Untitled answer';
   const names = LIMITS[s.type];
   return Object.keys(names).filter((k) => way.part[k] !== undefined)
@@ -277,6 +293,17 @@ function addStep() {
   return id;
 }
 
+/** A copy goes in right after the step. Nothing leads to it yet, which the check points out. */
+function copyStep(from) {
+  let id = `${from}-copy`;
+  for (let n = 2; stepIds(guide).includes(id); n++) id = `${from}-copy-${n}`;
+  const twin = structuredClone(guide.steps[from]);
+  twin.title = `${text(twin.title)} (copy)`;
+  guide.steps = Object.fromEntries(Object.entries(guide.steps).flatMap(([k, v]) => (k === from ? [[k, v], [id, twin]] : [[k, v]])));
+  for (const [, t] of translated()) if (wordsOf(t, from)) t.steps[id] = structuredClone(t.steps[from]);
+  return id;
+}
+
 function renameStep(from, to) {
   guide.steps = Object.fromEntries(Object.entries(guide.steps).map(([k, v]) => [k === from ? to : k, v]));
   for (const key of ['start', 'stuck']) if (guide[key] === from) guide[key] = to;
@@ -378,13 +405,29 @@ function languageForm() {
     translated().map(([language, t]) => h('fieldset', {}, h('legend', {}, `Language: ${language}`),
       textField(t, 'name', 'Name, as its readers write it'),
       wordFields(language, t, original(), [[['title'], guide.title, 'Guide title'], [['intro'], guide.intro, 'Line under the title'], [['note'], guide.note, 'Note at the bottom', true]]),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'small danger', 'aria-label': `Remove language ${language}`, onclick: () => change(() => {
+      h('div', { class: 'row' }, h('button', {
+        type: 'button', class: 'small', 'aria-label': `Download a table for a translator: ${language}`,
+        onclick: () => download(`${fileName()}.${language}.csv`, 'text/csv', toSheet(guide, language)),
+      }, 'Table for a translator'), h('button', { type: 'button', class: 'small danger', 'aria-label': `Remove language ${language}`, onclick: () => change(() => {
         delete guide.translations[language];
         if (!Object.keys(guide.translations).length) { delete guide.translations; delete guide.languageName; }
       }) }, 'Remove')))),
     wrap('Language code', code), error,
     h('div', { class: 'field' }, h('button', { type: 'button', onclick: add }, 'Add a language')),
+    wrap('Put a filled-in table back (.csv)', sheetInput(), 'Download a table, have it filled in, then choose the file here. Empty cells change nothing.'),
   ];
+}
+
+function sheetInput() {
+  const file = h('input', { type: 'file', accept: '.csv,text/csv', onchange: async () => {
+    const f = file.files[0];
+    if (!f) return;
+    const result = fromSheet(guide, await f.text());
+    if (result.error) { say(result.error); return; }
+    change(() => { guide = result.guide; });
+    say(`${result.language}: ${result.added} text(s) added, ${result.empty} still empty.${result.notes.length ? ` ${result.notes[0]}${result.notes.length > 1 ? ` (and ${result.notes.length - 1} more)` : ''}` : ''}`);
+  } });
+  return file;
 }
 
 /** A list of boxes that can be added, removed and moved. */
@@ -442,7 +485,11 @@ function idField(part, what) {
     wrap(`ID of this ${what}`, control, 'Saved progress uses it. Changing it later sends returning customers back to this step. Checklist conditions and translations that name it are updated.'), error);
 }
 
-const choiceFields = (part) => [textField(part, 'label', 'Box to tick'), textField(part, 'note', 'Small print (optional)'), idField(part, 'box')];
+const choiceFields = (part) => [textField(part, 'label', 'Box to tick'), textField(part, 'note', 'Small print (optional)'),
+  selectField(part.next === undefined ? '-' : text(part.next), 'If ticked, go to', [['-', 'The same step as the others'], ...stepOptions(), ['+', '+ New step']], (v) => change(() => {
+    if (v === '-') { delete part.next; delete part.rule; delete part.reason; } else part.next = v === '+' ? addStep() : v;
+  })),
+  part.next !== undefined && why(part), idField(part, 'box')];
 
 function optionFields(part) {
   return [textField(part, 'label', 'Answer'), nextField(part), textField(part, 'note', 'Small print (optional)'), why(part), idField(part, 'answer')];
@@ -575,7 +622,7 @@ function stepForm(s) {
   const setType = (type) => change(() => {
     const ways = exits(s).map((e) => e.next).filter(Boolean);
     s.type = type;
-    for (const key of ['options', 'rules', 'items', 'next', 'outcome', 'unit', 'label', 'list', 'min', 'max', 'decimals', 'allowFuture', 'optional', 'maxLength', ...(FINAL.includes(type) ? [] : ['links'])]) {
+    for (const key of ['options', 'rules', 'items', 'next', 'outcome', 'unit', 'label', 'list', 'min', 'max', 'decimals', 'allowFuture', 'optional', 'minLength', 'maxLength', 'format', ...(FINAL.includes(type) ? [] : ['links'])]) {
       delete s[key];
       for (const [, t] of translated()) delete wordsOf(t, id)?.[key];
     }
@@ -607,7 +654,7 @@ function stepForm(s) {
     }, 'Ask if it worked instead')));
   }
   if (s.type === 'multiple') {
-    form.push(h('h3', {}, 'Boxes to tick'), h('p', { class: 'hint field' }, 'The customer can tick any number of these. Checklist items can depend on them.'),
+    form.push(h('h3', {}, 'Boxes to tick'), h('p', { class: 'hint field' }, 'The customer can tick any number of these. Checklist items can depend on them. If a box leads to a step of its own, the first ticked box that does decides.'),
       parts(s, 'options', 'Box', choiceFields, (all) => ({ id: newId('box')(all), label: '' })),
       textField(s, 'min', 'Least number to tick (optional)', { type: 'number', hint: 'Leave empty to let the customer go on with none ticked.' }),
       nextField(s, 'Continue goes to'));
@@ -615,6 +662,8 @@ function stepForm(s) {
   if (s.type === 'text') {
     form.push(textField(s, 'label', 'Label above the box (optional)', { placeholder: 'Model number' }),
       textField(s, 'maxLength', 'Longest answer, in characters (optional)', { type: 'number', hint: 'From 1 to 200. If empty, 60.' }),
+      textField(s, 'minLength', 'Shortest answer, in characters (optional)', { type: 'number' }),
+      selectField(text(s.format) || '-', 'What may be typed', [['-', 'Anything'], ['digits', 'Digits only'], ['letters-digits', 'Letters and digits only']], (v) => change(() => set(s, 'format', v === '-' ? undefined : v)), 'Spaces and hyphens are always fine.'),
       tickField(s, 'optional', 'The customer may leave it empty'),
       h('p', { class: 'hint field' }, 'The typed answer goes into the message for support. It is not saved in the customer’s browser, so do not ask for anything you would not want in a message, such as a password.'),
       nextField(s, 'Continue goes to'));
@@ -644,6 +693,7 @@ function stepForm(s) {
     change(() => renameStep(id, to));
   });
   form.push(h('h3', {}, 'This step'), wrap('Step ID', rename, 'Links and saved progress use it. Everything that leads here is updated when you change it.'), error,
+    h('div', { class: 'field' }, h('button', { type: 'button', onclick: () => { let twin; change(() => { twin = copyStep(id); }); select(twin); say('Copied. Now choose which answer leads here.'); } }, 'Copy this step')),
     h('button', { type: 'button', class: 'danger', onclick: () => { change(() => { delete guide.steps[id]; for (const [, t] of translated()) if (wordsOf(t, id)) delete t.steps[id]; }); show('steps'); $('steps').focus(); say('Step deleted. Undo brings it back.'); } }, 'Delete this step'));
   return form;
 }
@@ -721,6 +771,7 @@ $('file').addEventListener('change', async () => {
   const error = openText(await f.text(), '', f.name);
   say(error || `Opened ${f.name}. Undo brings back the guide you had before.`);
 });
+$('find').addEventListener('input', drawTree);
 $('undo').addEventListener('click', () => step(undo, redo));
 $('redo').addEventListener('click', () => step(redo, undo));
 $('json').addEventListener('click', () => {
@@ -742,6 +793,11 @@ $('publish').addEventListener('click', () => {
   $('usebox').showModal();
 });
 $('download').addEventListener('click', () => download(`${fileName()}.json`, 'application/json', `${JSON.stringify(guide, null, 2)}\n`));
+$('outline').addEventListener('click', () => {
+  const { source, lost } = toMarkdown(guide);
+  download(`${fileName()}.md`, 'text/markdown', source);
+  if (lost.length) $('usewarn').textContent = `The outline does not hold these parts as they are, so download the guide too: ${lost.slice(0, 4).join(', ')}${lost.length > 4 ? `, and ${lost.length - 4} more` : ''}.`;
+});
 $('page').addEventListener('click', async () => {
   try {
     const response = await fetch('../dist/guidetree.min.js');

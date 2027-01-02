@@ -27,7 +27,7 @@ export const isAnswered = (step) => step.type === 'date' || step.type === 'numbe
 export const optionsOf = (step) =>
   (step.type === 'question' || step.type === 'instruction' ? list(step.options) : []);
 
-/** Boxes to tick in a "choose all that apply" step. They do not branch: the step has one "next". */
+/** Boxes to tick in a "choose all that apply" step. A box may have its own "next" and then decides where to go. */
 export const choicesOf = (step) => (step.type === 'multiple' ? list(step.options) : []);
 
 /** Every answer a checklist condition can name at a step: [{ id, part }]. */
@@ -45,6 +45,18 @@ export const MAX_TEXT = 200;
 export const maxLengthOf = (step) =>
   (Number.isInteger(step.maxLength) && step.maxLength > 0 ? Math.min(step.maxLength, MAX_TEXT) : 60);
 
+/** The shortest text a customer may type. An optional answer may still be left empty. */
+export const minLengthOf = (step) => (Number.isInteger(step.minLength) && step.minLength > 0 ? Math.min(step.minLength, maxLengthOf(step)) : 0);
+
+/**
+ * What a typed answer may be made of. A guide picks one by name. It cannot bring a pattern
+ * of its own, because a badly written pattern can freeze the customer's page.
+ */
+export const FORMATS = {
+  digits: { test: /^(?=.*\p{Nd})[\p{Nd} -]+$/u, error: 'textDigits' },
+  'letters-digits': { test: /^(?=.*[\p{L}\p{Nd}])[\p{L}\p{M}\p{Nd} -]+$/u, error: 'textLettersDigits' },
+};
+
 /** Languages written from right to left. */
 const RTL = ['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'ks', 'ps', 'sd', 'ug', 'ur', 'yi'];
 export const directionOf = (language) => (RTL.includes(text(language).toLowerCase().split('-')[0]) ? 'rtl' : 'ltr');
@@ -61,7 +73,10 @@ export function exits(step) {
   if (options.length || step.type === 'question') {
     return options.map((o, i) => ({ next: o.next, part: o, index: i, where: 'options' }));
   }
-  return [{ next: step.next, part: step, index: 0, where: 'next' }];
+  const own = choicesOf(step).map((o, i) => ({ next: o.next, part: o, index: i, where: 'options' })).filter((e) => e.next !== undefined);
+  // If a box must be ticked and every box has its own way, the step's own "next" is never used.
+  if (own.length && own.length === choicesOf(step).length && minPicksOf(step) > 0) return own;
+  return [...own, { next: step.next, part: step, index: 0, where: 'next' }];
 }
 
 /** All steps that can be reached from a set of steps, including those steps. */

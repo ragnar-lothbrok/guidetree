@@ -58,6 +58,14 @@
     "pickMore": "Choose at least {limit}.",
     "noneOfThese": "None of these",
     "pickHint": "Choose all that apply.",
-    "language": "Language"
+    "language": "Language",
+    "prefilled": "Filled in for you. Please check that it is right.",
+    "sendNow": "Send to support",
+    "sending": "Sending…",
+    "sent": "Sent. You do not need to send it again.",
+    "sendFailed": "It could not be sent. Try again, or copy the text and send it another way.",
+    "textDigits": "Use digits only. Spaces and hyphens are fine.",
+    "textLettersDigits": "Use letters and digits only. Spaces and hyphens are fine.",
+    "textTooShort": "Use at least {limit} characters."
   }
 }

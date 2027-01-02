@@ -184,7 +184,7 @@ test('text and "choose all that apply" steps', () => {
   expect(feat((g) => { g.steps.extras.options[0].id = 'a,b'; }), 'bad-format', 'extras', /comma/);
   expect(feat((g) => { g.steps.extras.min = 4; }), 'bad-format', 'extras', /0 to 3/);
   expect(feat((g) => { g.steps.extras.min = 1.5; }), 'bad-format', 'extras');
-  expect(feat((g) => { g.steps.extras.options[0].next = 'list'; }), 'unknown-field', 'extras', /options\.bag\.next/);
+  expect(feat((g) => { g.steps.extras.options[0].go = 'list'; }), 'unknown-field', 'extras', /options\.bag\.go/);
   expect(feat((g) => { g.steps.extras.options[1].id = 'bag'; }), 'duplicate-name', 'extras');
   expect(feat((g) => { g.steps.extras.options[2].label = ''; }), 'missing-text', 'extras');
   expect(feat((g) => { g.steps.list.items[1].showIf.is = 'hat'; }), 'bad-condition', 'list', /"hat"/);

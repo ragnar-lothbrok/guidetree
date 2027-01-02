@@ -1,6 +1,6 @@
 # guidetree
 
-A small widget that walks a customer through a few questions to a fix, a decision or a checklist. You write the steps in one JSON file. There is no server, and it has no dependencies.
+guidetree is a free, open source widget that puts a troubleshooting guide, an eligibility check or a checklist on your website. It walks a customer through a few questions, one at a time, to a fix, a decision or a list. It works like a decision tree, with no server and no dependencies.
 
 It is for shops, service desks, clubs and small support teams that answer the same questions again and again: "my Wi-Fi is down", "is this still under warranty?", "what do I need to bring?". Whoever looks after the website adds one script tag. Whoever knows the policy writes the guide, in the editor or as JSON.
 
@@ -14,7 +14,11 @@ The same engine runs three kinds of guide:
 | Eligibility check | Is my appliance under warranty? | A result, with the rule that decided it |
 | Checklist | What to bring to join a club | A list they can tick, print or share on WhatsApp |
 
-<img src="docs/images/question.png" width="300" alt="A question in the widget on a phone-sized screen">
+![The demo page: a customer part of the way through a guide, with the whole guide drawn as a trail map below](docs/screenshots/desktop-light.png)
+
+On a phone:
+
+<img src="docs/screenshots/question.png" width="300" alt="A question in the widget on a phone-sized screen">
 
 ## Contents
 
@@ -42,12 +46,14 @@ For the customer:
 - Press "Still stuck?" to get a short message for support that lists what they already tried, with a model or order number they typed once.
 - Tick every box that applies, and get a checklist that fits.
 - Read the guide in another of its languages without losing their place.
+- See on a small trail map how far they have walked, where the road forks and when they have arrived.
 - Use everything from the keyboard or with a screen reader.
 
 For the person who writes the guide:
 
 - A visual editor that shows the guide as a tree, with a live preview and undo. Translations have their own boxes, and renaming an answer updates everything that refers to it.
-- Or a plain Markdown outline, turned into the guide file with one command.
+- Or a plain Markdown outline, turned into the guide file with one command, and back.
+- A table of every text for a translator, as a spreadsheet file that goes back into the guide when it is filled in.
 - One guide file can hold its words in several languages. The steps and rules stay in one place.
 - A checker, in the editor and on the command line, that finds dead ends, loops, gaps in date or number rules, missing images and more.
 - Date rules that count calendar days, with a set time zone, so leap days and clock changes do not move a deadline.
@@ -56,10 +62,11 @@ For the person who writes the guide:
 For the website:
 
 - One script tag, or one HTML file with everything inside.
-- 42.4 KB minified, about 15.7 KB gzipped, with no dependencies.
+- 50.3 KB minified, about 18.4 KB gzipped, with no dependencies.
 - Styles stay inside a shadow root, in light or dark, with your accent colour.
 - English and Hindi interface text, and a simple file format for more languages. The layout turns right to left for languages that need it.
-- No tracking and no network requests, apart from loading the guide and its images.
+- No tracking and no network requests, apart from loading the guide and its images, and the message to your own help desk if you connect one.
+- Your page can fill in what it already knows, such as a purchase date, for the customer to check.
 
 ## Requirements
 
@@ -82,7 +89,7 @@ You need no account and nothing to install. This takes one small guide from an i
 7. **Choose "Use this guide"** and download the JSON file, or a single HTML page with everything inside.
 8. **Put it on your site** as shown in the next part, and walk through it once on your own phone.
 
-![The editor, with the steps on the left, the form in the middle and a live preview on the right](docs/images/editor.png)
+![The editor, with the steps on the left, the form in the middle and a live preview on the right](docs/screenshots/editor.png)
 
 The editor keeps your draft in the browser. To change a guide later, open the JSON file in the editor again.
 
@@ -116,6 +123,8 @@ For several guides on one page, load the script once and add an element for each
 | `data-resume="off"` | Do not remember the customer's place |
 | `data-links="off"` | Do not offer or follow links to steps |
 | `data-words` | Address of an extra language file |
+| `data-known` | Answers your page already has, as JSON: `{"bought":"2026-11-02"}`. The box is filled in and the customer checks it |
+| `data-send` | Address of your own help desk. Adds a "Send to support" button, [described in the docs](https://ragnar-lothbrok.github.io/guidetree/docs/embedding.html#send) |
 
 ### From JavaScript
 
@@ -145,6 +154,8 @@ mount(document.querySelector('#help'), { guide: '/guides/wifi.json' });
 | `resumeDays` | How many days saved progress is kept. The default is 30 |
 | `links` | `false` to not offer or follow links to steps. The default is `true` |
 | `base` | Address that relative images start from, when the guide is an object or is on the page. The default is the page address |
+| `known` | The same as `data-known`, as an object |
+| `send` | An address, or a function that gets `{ guide, title, step, language, message }` and throws if it was not sent |
 
 `mount` returns an object with:
 
@@ -161,12 +172,13 @@ mount(document.querySelector('#help'), { guide: '/guides/wifi.json' });
 
 ### Events
 
-The element sends these events, and they bubble. You can use them for your own statistics. The widget itself sends nothing anywhere.
+The element sends these events, and they bubble. You can use them for your own statistics. The widget itself sends nothing anywhere, unless you set `send` and the customer presses the button.
 
 | Event | When | `event.detail` |
 | --- | --- | --- |
 | `guidetree:ready` | The guide is on screen | `guide` (guide id), `step` (step id) |
 | `guidetree:step` | The customer moved to another step, including back and start again | `guide`, `step`, `type` (step type) |
+| `guidetree:sent` | The message went out through `send` | `guide`, `step` |
 | `guidetree:error` | The guide could not be loaded | Empty |
 
 ```js
@@ -222,8 +234,8 @@ This makes one HTML file that you can put on any host. Images stay separate unle
 | --- | --- |
 | `question` | `options`: each has `id`, `label`, `next`, and optionally `note`, `rule`, `reason` |
 | `instruction` | `list` (numbered actions), then `next`, or `options` to ask if it worked |
-| `multiple` | "Choose all that apply". `options` (each has `id`, `label`, and optionally `note`), one `next`, and optionally `min`, the least number of boxes to tick |
-| `text` | One short typed line, such as a model or order number. `next`, and optionally `label`, `maxLength` (the default is 60, the most is 200) and `optional` |
+| `multiple` | "Choose all that apply". `options` (each has `id`, `label`, and optionally `note`, or `next`, `rule` and `reason` to send the customer somewhere else when it is ticked), one `next`, and optionally `min`, the least number of boxes to tick |
+| `text` | One short typed line, such as a model or order number. `next`, and optionally `label`, `maxLength` (the default is 60, the most is 200), `minLength`, `format` (`digits` or `letters-digits`) and `optional` |
 | `date` | `rules`, and optionally `label`, `min`, `max`, `allowFuture` |
 | `number` | `rules`, and optionally `label`, `unit`, `min`, `max`, `decimals` |
 | `checklist` | `items`: each has `id`, `label`, and optionally `note`, `link` (a plain address), `optional` (`true`), `showIf`. Also `links` |
@@ -277,7 +289,14 @@ A `reason` can use `{date}`, `{days}` and `{lastDay}` in date steps, and `{value
 }
 ```
 
-You can write translations in the editor without touching the JSON.
+You can write translations in the editor without touching the JSON. For a translator who works in a spreadsheet, write a table, have it filled in and put it back:
+
+```sh
+npx github:ragnar-lothbrok/guidetree words wifi.json hi wifi.hi.csv
+npx github:ragnar-lothbrok/guidetree add-words wifi.json wifi.hi.csv
+```
+
+These commands came after version 0.2.0. The editor has the same table under "More languages".
 
 The widget shows a button for each language, and changing language keeps the customer's place. Words with no translation show in the guide's own language, and the checker lists them. [The docs](https://ragnar-lothbrok.github.io/guidetree/docs/guide-format.html#translations) list every field.
 
@@ -311,7 +330,7 @@ kind: troubleshooter
 npx github:ragnar-lothbrok/guidetree#v0.2.0 convert printer.md printer.json
 ```
 
-[`samples/printer.md`](samples/printer.md) is a longer example, and [the docs](https://ragnar-lothbrok.github.io/guidetree/docs/markdown.html) describe every line the outline understands. The editor opens `.md` files too. Translations cannot be written in an outline, but converting again keeps the ones already in the JSON file, as long as the guide id is the same.
+[`samples/printer.md`](samples/printer.md) is a longer example, and [the docs](https://ragnar-lothbrok.github.io/guidetree/docs/markdown.html) describe every line the outline understands. The editor opens `.md` files too. To go the other way, use `outline wifi.json wifi.md`, which names anything the outline cannot hold. Translations cannot be written in an outline, but converting again keeps the ones already in the JSON file, as long as the guide id is the same.
 
 ### When you edit a guide that people are using
 
@@ -326,6 +345,8 @@ npx github:ragnar-lothbrok/guidetree#v0.2.0 check guides/*.json
 ```
 
 It finds dead ends, links to steps that do not exist, steps nothing leads to, loops with no way out, missing images and descriptions, dates or numbers that no rule covers, rules that can never apply, checklist conditions that cannot be met, two steps with the same name, unsafe links and misspelt fields. Date rules are also tested around leap days and around any fixed dates in the rules.
+
+Images next to the guide are checked. Add `--root=public` to look up images that start with `/` in your site's folder, and `--online` to ask for images on other sites (both came after version 0.2.0).
 
 Exit code 0 means no errors, 1 means errors were found and 2 means a file could not be read. Add `--strict` to fail on warnings too, or `--json` for output that other tools can read.
 
@@ -351,48 +372,47 @@ The interface comes in English and Hindi. **The Hindi text has not been reviewed
 
 To add a language, copy [`src/lang/en.json`](src/lang/en.json), change `language` and `name`, translate the strings and load the file with `data-words="ta.json" data-language="ta"`. Anything you leave out appears in English. The words of the guide itself are in the guide file, which can hold several languages (see above).
 
-For a language written from right to left, such as Urdu or Arabic, the widget turns its layout around when there is a language file for it. guidetree does not include one yet, because nobody who reads those languages has reviewed one. You can load your own with `data-words`.
+For a language written from right to left, such as Urdu or Arabic, the widget turns its layout around when there is a language file for it. There are drafts for Urdu and Arabic in [`languages/`](languages/). **Nobody who reads those languages has checked them yet**, so they are not built in. Have one read by someone who does before you load it with `data-words`.
 
 ## Accessibility
 
-Everything works from the keyboard. Each new step moves focus to its heading, so a screen reader reads it out. Errors, ticks and copied text are announced. The tests run axe in Chrome, colour contrast included, on every type of step in light and dark with three accent colours, and it finds no problems. It has not been tested by people who use screen readers, and automated checks do not find everything.
+Everything works from the keyboard. Each new step moves focus to its heading, so a screen reader reads it out. Errors, ticks and copied text are announced. The tests run axe in Chrome, colour contrast included, on every type of step in light and dark with three accent colours, and on the demo, editor and docs pages in light and dark. It finds no problems. It has not been tested by people who use screen readers, and automated checks do not find everything.
 
 ## Limits
 
 - A result is only as good as the guide. The customer types their own answers and nobody checks them, so confirm a warranty or return before you act on it.
 - Your guide file is public to anyone who can open the page. Do not put private policy notes in it, not even in `comment`.
 - Progress is saved unencrypted in the customer's browser. For sensitive questions or shared computers, use `data-resume="off"`. Typed answers are never saved, but they are in the support message the customer sends, so do not ask for passwords or card numbers.
-- A typed answer is one line of at most 200 characters. It is not checked against any pattern.
-- The language a customer picks with a language button is forgotten when the page is closed.
-- The Markdown outline is one way only, and it cannot hold translations.
+- A typed answer is one line of at most 200 characters. It can be held to digits, or letters and digits, but not to a pattern of your own.
+- The Markdown outline cannot hold translations. They stay in the JSON file, or go through the table for a translator.
 - A WhatsApp button opens WhatsApp with the text filled in. The customer still has to press send.
 - Very long support messages keep the typed answers and the newest steps, and drop the other old ones.
 - When a link opens a guide after a typed answer, the support message says that answer was not given.
-- Number boxes read `1,500` as fifteen hundred. Decimal commas are not supported.
+- Number boxes read `1,500` as fifteen hundred in English and as one and a half in German, by the language the customer is reading.
 - The tests walk a guide in Chrome, Firefox and WebKit, the engine of Safari, on a computer. It has not been checked on a real iPhone or Android phone. Printing from inside another app's browser may not work.
-- Image files on other sites, and addresses that start with `/`, are not checked by the command line tool.
+- Image files on other sites, and addresses that start with `/`, are only checked by the command line tool when you add `--online` and `--root`.
 
 ## What is real and what is a stand-in
 
 - There is no server and no account. Nothing a customer types leaves their browser unless they choose to send it.
-- "Send on WhatsApp" and "Send by email" are ordinary links that open the customer's own app with the text filled in. guidetree does not send messages and has no connection to any messaging or help desk service.
-- An eligibility result is worked out from what the customer typed. It is not looked up in an order system.
+- "Send on WhatsApp" and "Send by email" are ordinary links that open the customer's own app with the text filled in. guidetree itself is not connected to any messaging or help desk service. With `data-send` it posts the message to an address you run. That is tested with [`examples/support-receiver.js`](examples/support-receiver.js), not with a real help desk product.
+- An eligibility result is worked out from what the customer typed. guidetree does not look it up in an order system. `data-known` lets your page fill in what it knows, for the customer to check.
 - The sample companies, the club, the phone number and the policies are invented.
 - The Hindi interface text is a first draft that still needs a native speaker's review. This includes the nine strings added in version 0.2.0.
-- No sample guide is translated inside one file, and there is no right-to-left language file. Both features are tested with made-up words, not with real text in those languages.
+- The Urdu and Arabic language files are drafts that no native reader has checked. They are not built in.
 
 ## Decisions made for the owner to confirm
 
 These were chosen on the careful side when version 0.2.0 was built. Each one is easy to change.
 
 1. **Typed answers are not saved in the browser.** Saving them would be more convenient for a returning customer, but it would put order numbers and similar text in storage, which guidetree has never done. Today a returning customer is taken back to that step and asked to type it again, and the answers they gave after it have to be given again too.
-2. **A typed answer is one line, 60 characters unless the guide says otherwise, and never more than 200.** There is no pattern check, such as "digits only".
+2. **A typed answer is one line, 60 characters unless the guide says otherwise, and never more than 200.** It can be held to digits, or letters and digits. A guide cannot bring its own pattern, because a badly written one can freeze the page.
 3. **A typed answer cannot decide a path or a checklist item.** It only goes into the support message.
-4. **"Choose all that apply" lets the customer tick nothing** unless the guide sets `min`. The step does not branch: it has one `next`.
-5. **The language a guide opens in comes from `data-language`, then from the page (`<html lang>`), then from the guide.** The browser's language settings are not read. A language button lets the customer change it, and that choice is not saved.
-6. **The readable source format is a Markdown outline, not YAML.** YAML would have needed a parser from outside, and the project has no dependencies. The outline converts one way, to JSON.
-7. **Right-to-left layout is built, but no Urdu or Arabic language file is included,** because nobody who reads those languages has checked one.
-8. **No translated sample guide is included,** for the same reason. The docs show the format with placeholder words.
+4. **"Choose all that apply" lets the customer tick nothing** unless the guide sets `min`. The step has one `next`, and a box can have its own. If several of those are ticked, the first in the list decides.
+5. **The language a guide opens in comes from `data-language`, then from the page (`<html lang>`), then from the guide.** The browser's language settings are not read. A language button lets the customer change it, and that choice is saved with their progress.
+6. **The readable source format is a Markdown outline, not YAML.** YAML would have needed a parser from outside, and the project has no dependencies. `convert` turns an outline into JSON and `outline` turns JSON into an outline.
+7. **Right-to-left layout is built, and the Urdu and Arabic language files are drafts outside the widget,** because nobody who reads those languages has checked them.
+8. **The two-language sample is the Hindi guide with its English words inside** ([`samples/wifi.hi.json`](samples/wifi.hi.json)), so that no new unchecked Hindi was needed.
 
 ## Architecture and design
 
@@ -412,14 +432,16 @@ Nothing a customer answers is sent anywhere by guidetree. The only requests the 
 | Rules | Turn date and number rules into ranges of whole numbers, and count calendar days | `src/ranges.js`, `src/dates.js` |
 | Guide reader | Safe ways to read a guide that may be half written: steps, exits, safe links and images | `src/guide.js` |
 | Translations | Pick a language and swap in its words, without touching steps or rules | `src/translate.js` |
+| Trail map | Draws the small map above each step from the answers so far and the ways ahead | `src/trail.js` |
 | Interface text | The words on buttons and messages, in English and Hindi, and `addLanguage` | `src/strings.js`, `src/lang/` |
 | Summaries | Plain text for support messages, checklists, WhatsApp and mail links | `src/summary.js` |
 | Checker | The 21 checks, used by the editor and the command line tool | `src/check.js`, `src/json.js` |
 | Markdown outline | Reads an outline and makes the guide object | `src/markdown.js` |
 | Standalone page | Puts a guide and the widget into one HTML file | `src/page.js` |
-| Command line tool | `check`, `page` and `convert` | `bin/guidetree.js` |
+| Command line tool | `check`, `page`, `convert`, `outline`, `words` and `add-words` | `bin/guidetree.js` |
 | Visual editor | Tree, form, live preview, checks as you type, undo, download | `editor/`, built to `dist/editor.min.js` |
 | Demo site and docs | The demo page, a full page player and the docs pages, served by GitHub Pages from the repository | `index.html`, `play.html`, `docs/`, `samples/` |
+| Site theme | Colours, type and spacing as CSS variables, the theme switch, and the map of a whole guide | `site.css`, `site/` |
 | Build | Bundles the three files in `dist/` with esbuild | `scripts/build.js` |
 | Diagrams | Draws the draw.io file and the pictures in this README | `scripts/diagrams.js` |
 | CI | Builds, confirms `dist/` matches the source, runs the tests on two versions of Node.js and checks the samples | `.github/workflows/test.yml` |
@@ -449,9 +471,10 @@ Where state is kept:
 | State | Where | Notes |
 | --- | --- | --- |
 | The guide | A JSON file on your web host, or inside a standalone page | Read once when the widget opens. Never written by the widget |
-| Saved progress | The customer's `localStorage`, under `guidetree:` followed by the guide id | Answers chosen, dates and numbers entered, ticks, and the time. Ignored after 30 days, or `resumeDays`. Not written when `resume` is off |
-| Typed answers, and the language picked with a language button | Memory only | Gone when the page is closed |
+| Saved progress | The customer's `localStorage`, under `guidetree:` followed by the guide id | Answers chosen, dates and numbers entered, ticks, the language picked, and the time. Ignored after 30 days, or `resumeDays`. Not written when `resume` is off |
+| Typed answers | Memory only | Gone when the page is closed |
 | A link to a step | The address, as `#guidetree=` then the guide id, a slash and the step name | Holds no answers |
+| Light or dark on the demo, docs and editor pages | That browser's `localStorage`, under `guidetree-theme` | Only when someone picks Light or Dark. The widget on your own site never writes it |
 | The editor's draft | The guide writer's `localStorage`, under `guidetree-editor` | The guide being edited and the address its images start from |
 
 Files read and written:
@@ -459,7 +482,8 @@ Files read and written:
 | File | Read by | Written by |
 | --- | --- | --- |
 | Guide, `.json` | Widget, editor, command line tool | Editor (download), `guidetree convert`, or by hand |
-| Markdown outline, `.md` | Command line tool, editor | By hand |
+| Markdown outline, `.md` | Command line tool, editor | `guidetree outline`, editor, or by hand |
+| Table for a translator, `.csv` | `guidetree add-words`, editor | `guidetree words`, editor; filled in by the translator |
 | Language file, `.json` with `language`, `name` and `strings` | Embed script (`data-words`), `addLanguage` | By hand |
 | Standalone page, `.html` | Any browser | `guidetree page`, editor |
 | Images | Widget. The checker only looks whether they exist | Not written |
@@ -500,9 +524,12 @@ npm run serve             # the site, at http://127.0.0.1:4717
 | `src/lang/` | Interface text, one file for each language |
 | `editor/` | The visual editor |
 | `bin/` | The command line tool |
-| `samples/` | Five invented guides, one of them also as a Markdown outline, and their images |
+| `samples/` | Five invented guides, one of them also as a Markdown outline and one in two languages, and their images |
+| `languages/` | Draft interface text for Urdu and Arabic, not checked and not built in |
+| `examples/` | A small receiver to try the "Send to support" button with |
 | `docs/` | The documentation pages |
-| `test/` | Nine test suites, listed in [CONTRIBUTING.md](CONTRIBUTING.md) |
+| `test/` | Thirteen test suites, listed in [CONTRIBUTING.md](CONTRIBUTING.md) |
+| `site.css`, `site/` | The trail-map theme of the demo, docs and editor: variables, theme switch, map, font |
 | `dist/` | The built files. They are committed, and CI checks that they match the source |
 | `index.html`, `play.html` | The demo page, and a page that shows any guide on this site full screen |
 
@@ -511,3 +538,5 @@ npm run serve             # the site, at http://127.0.0.1:4717
 ## Licence
 
 MIT. The companies, the club and the contact details in the samples are made up.
+
+The headings on the demo, docs and editor pages use the National Park font, which is included under the [SIL Open Font License](site/national-park-LICENSE.txt). The widget does not include it. It uses the font of your page.

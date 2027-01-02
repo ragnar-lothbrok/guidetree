@@ -6,9 +6,11 @@ import {
 } from './guide.js';
 import { languagesOf, localise, pickLanguage } from './translate.js';
 import { decimalsOf, domain } from './ranges.js';
+import { showNumber } from './numbers.js';
 import { toIso } from './dates.js';
 import { hasLanguage, translator } from './strings.js';
 import { answerLabel, checklistText, mailLink, pathLines, supportText, whatsAppLink } from './summary.js';
+import { drawTrail } from './trail.js';
 import { h } from './dom.js';
 import css from './style.css';
 
@@ -30,9 +32,9 @@ function icon(outcome) {
   svg.setAttribute('viewBox', '0 0 40 40');
   svg.setAttribute('aria-hidden', 'true');
   const [fill, d] = {
-    good: ['#0b6b3f', 'M11 21l6 6 12-14'],
+    good: ['#1f6b42', 'M11 21l6 6 12-14'],
     bad: ['#a8321a', 'M13 13l14 14M27 13 13 27'],
-  }[outcome] || ['#2c5a8c', 'M20 18v11M20 11.500v.1'];
+  }[outcome] || ['#27617d', 'M20 18v11M20 11.500v.1'];
   for (const [tag, attrs] of [['circle', { cx: 20, cy: 20, r: 20, fill }],
     ['path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]]) {
     const el = document.createElementNS(ns, tag);
@@ -62,7 +64,9 @@ function readLink(guideId) {
 /**
  * Shows a guide inside an element.
  * Options: guide (object or address), language, accent (#rrggbb), theme (light, dark, auto),
- * resume (true), resumeDays (30), links (true), now (for tests).
+ * resume (true), resumeDays (30), links (true), now (for tests),
+ * known ({ step: value }, answers your page already has, shown for the customer to check),
+ * send (a function or an address that takes the support message when the customer presses the button).
  */
 export function mount(host, options = {}) {
   const uid = `gt${++count}`;
@@ -76,7 +80,7 @@ export function mount(host, options = {}) {
     root.append(h('style', {}, css));
   }
 
-  const accent = /^#[0-9a-f]{6}$/i.test(options.accent || '') ? options.accent : '#0b5d3b';
+  const accent = /^#[0-9a-f]{6}$/i.test(options.accent || '') ? options.accent : '#1f4d36';
   const box = h('section', { class: `gt ${['dark', 'auto'].includes(options.theme) ? options.theme : ''}` });
   box.style.setProperty('--accent', accent);
   box.style.setProperty('--on', readableOn(accent));
@@ -87,7 +91,7 @@ export function mount(host, options = {}) {
 
   let raw; // the guide as it was given, with every language in it
   let guide; // the same guide in the language being shown
-  let chosen = ''; // a language picked in the widget; kept only until the page is closed
+  let chosen = ''; // a language picked in the widget; saved with the progress
   let session;
   let t = translator(options.language);
   let base = options.base || document.baseURI;
@@ -97,7 +101,7 @@ export function mount(host, options = {}) {
 
   const key = () => `guidetree:${text(guide.id)}`;
   const saving = () => options.resume !== false && !!text(guide.id);
-  const save = () => { if (saving()) store('set', key(), session.save()); };
+  const save = () => { if (saving()) store('set', key(), { ...session.save(), language: chosen || undefined }); };
   /** Set on the guide's own words when the interface around them is in another language. */
   const contentLang = () => {
     const l = text(guide.language) || 'en';
@@ -132,9 +136,12 @@ export function mount(host, options = {}) {
     if (!isObject(given) || !getStep(given, given.start)) { fail(); return; }
     raw = given;
     if (address) base = address;
+    guide = given;
+    const saved = saving() ? store('get', key()) : null;
+    if (Session.usable(given, saved, options) && languagesOf(given).some((l) => l.language === saved.language)) chosen = saved.language;
     const opts = sessionOptions();
     box.setAttribute('aria-label', text(guide.title));
-    const { session: resumed, status } = Session.resume(guide, saving() ? store('get', key()) : null, opts);
+    const { session: resumed, status } = Session.resume(guide, saved, opts);
     session = resumed;
     notice = status === 'same' ? t('resumed') : status === 'changed' ? t('changed') : status === 'retype' ? t('retype') : '';
     const linked = options.links !== false && readLink(text(guide.id));
@@ -232,6 +239,7 @@ export function mount(host, options = {}) {
       h('div', { class: 'top' },
         h('div', { lang }, h('p', { class: 'name' }, text(guide.title)), text(guide.intro) && h('p', { class: 'intro' }, text(guide.intro))),
         (n > 0 || session.current !== guide.start) && h('button', { type: 'button', onclick: () => { session.restart(); session.lastAnswer = undefined; moved(); } }, t('restart'))),
+      h('div', { class: 'strip' }, drawTrail(guide, session)),
       main,
       h('div', { class: 'foot' },
         n > 0 && h('button', { type: 'button', onclick: () => { session.back(); moved(); } }, t('back')),
@@ -276,6 +284,7 @@ export function mount(host, options = {}) {
           session = Session.carryOver(guide, old, opts);
           box.setAttribute('aria-label', text(guide.title));
           notice = '';
+          save();
           draw(false);
           view.querySelector('.langs [aria-pressed=true]')?.focus();
         },
@@ -322,7 +331,11 @@ export function mount(host, options = {}) {
       min: isDate ? toIso(lo) : undefined,
       max: isDate && Number.isFinite(hi) ? toIso(hi) : undefined,
     });
-    if (session.lastAnswer) input.value = session.lastAnswer;
+    const known = isObject(options.known) && Object.hasOwn(options.known, session.current) ? options.known[session.current] : undefined;
+    const filled = session.lastAnswer === undefined && known !== undefined
+      ? (typeof known === 'number' ? showNumber(known, session.language) : text(known)) : '';
+    input.value = filled || session.lastAnswer || '';
+    if (filled) input.setAttribute('aria-describedby', `${uid}k ${uid}e`);
     const submit = (event) => {
       event.preventDefault();
       error.textContent = '';
@@ -337,6 +350,7 @@ export function mount(host, options = {}) {
         text(step.label) || (isText ? t('textLabel') : isDate ? t('dateLabel') : text(step.unit) || t('numberLabel')),
         isText && step.optional === true && ` (${t('optional')})`),
       h('div', { class: 'row' }, input, h('button', { class: 'go', type: 'submit' }, t('continue'))),
+      filled && h('p', { class: 'hint', id: `${uid}k` }, t('prefilled')),
       error);
   }
 
@@ -403,8 +417,9 @@ export function mount(host, options = {}) {
     const email = text(contact.email);
     const phone = safeLink(`tel:${text(contact.phone).replace(/[^\d+]/g, '')}`);
     const links = [];
+    const sender = options.send && drawSender(area);
     const add = (label, make, newTab) => {
-      const a = h('a', { class: `act${links.length ? '' : ' go'}`, ...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}) },
+      const a = h('a', { class: `act${links.length || sender ? '' : ' go'}`, ...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}) },
         label, newTab && h('span', { class: 'vh' }, ` (${t('opensNewTab')})`));
       const update = () => { a.href = make(area.value); };
       update();
@@ -417,10 +432,55 @@ export function mount(host, options = {}) {
     return [
       h('label', { class: 'f', for: `${uid}m` }, t('message')), area,
       h('p', { class: 'hint', id: `${uid}t` }, t('messageHint')),
+      sender,
       h('div', { class: 'acts' }, links,
-        h('button', { type: 'button', class: `act${links.length ? '' : ' go'}`, onclick: () => copy(area.value, 'copied') }, t('copy'))),
+        h('button', { type: 'button', class: `act${links.length || sender ? '' : ' go'}`, onclick: () => copy(area.value, 'copied') }, t('copy'))),
       drawLinks(step, lang),
     ];
+  }
+
+  /**
+   * The button that hands the message to your own help desk. Only the text in the box is sent,
+   * because that is all the customer has seen and agreed to.
+   */
+  function drawSender(area) {
+    const status = h('p', { class: 'hint', role: 'status' });
+    const button = h('button', { type: 'button', class: 'act go' }, t('sendNow'));
+    const from = session.history.at(-1)?.step || session.current;
+    let busy = false;
+    button.addEventListener('click', async () => {
+      if (busy || !area.value.trim()) return;
+      busy = true;
+      button.setAttribute('aria-disabled', 'true');
+      status.className = 'hint';
+      status.textContent = t('sending');
+      const message = { guide: text(guide.id), title: text(guide.title), step: from, language: session.language, message: area.value };
+      try {
+        if (typeof options.send === 'function') await options.send(message);
+        else await post(options.send, message);
+        status.textContent = t('sent');
+        area.readOnly = true;
+        emit('sent', { guide: message.guide, step: from });
+      } catch (error) {
+        console.error('guidetree: the message was not sent.', error);
+        status.className = 'err';
+        status.textContent = t('sendFailed');
+        button.removeAttribute('aria-disabled');
+        busy = false;
+      }
+    });
+    return h('div', { class: 'send' }, button, status);
+  }
+
+  async function post(address, message) {
+    const url = new URL(address, document.baseURI);
+    if (!/^https?:$/.test(url.protocol)) throw new Error('The address must start with http or https.');
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 20000);
+    try {
+      const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message), signal: stop.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    } finally { clearTimeout(timer); }
   }
 
   function drawEnd(step, lang) {

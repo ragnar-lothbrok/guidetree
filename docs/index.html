@@ -3,16 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>guidetree docs: overview</title>
-<meta name="description" content="What guidetree is, who it is for, what it can do and how the parts fit together.">
+<title>Customer guide widget: overview and docs | guidetree</title>
+<meta name="description" content="What the guidetree widget does, who it is for and how the parts fit together: write a guide, check it for mistakes, then add it to your website.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/guidetree/docs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="guidetree">
+<meta property="og:title" content="Customer guide widget: overview and docs | guidetree">
+<meta property="og:description" content="What the guidetree widget does, who it is for and how the parts fit together: write a guide, check it for mistakes, then add it to your website.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/guidetree/docs/">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A guide drawn as a trail map, with the walked way marked and a flag at the result">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Customer guide widget: overview and docs | guidetree">
+<meta name="twitter:description" content="What the guidetree widget does, who it is for and how the parts fit together: write a guide, check it for mistakes, then add it to your website.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../site.css">
+<script src="../site/theme.js"></script>
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree</a>
+<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29v-9M16 20C16 14 9 15 9 9M16 20c0-6 7-5 7-11" fill="none" stroke="#fbf4df" stroke-width="3.500" stroke-linecap="round"/><path d="M9 3l5 5-5 5-5-5z" fill="#eab04c"/><path d="M22 12V3l7 3-7 3" fill="#fbf4df" stroke="#fbf4df" stroke-width="2" stroke-linejoin="round"/></svg>guidetree</a>
 <nav aria-label="Site"><a href="../">Demo</a><a href="../editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
 </header>
 <div class="doc">
@@ -46,7 +62,7 @@
 <ul class="cards">
 <li><b>For the customer</b>Go back, start again, carry on later, copy a link to a step, see why a result was given, tick, print or share a checklist, and send support a summary of what was tried, with a model or order number typed once. Read the guide in another language without losing the place. All of it works from the keyboard and with a screen reader.</li>
 <li><b>For the guide writer</b>A visual editor with a tree, a live preview and undo, or a plain <a href="markdown.html">Markdown outline</a>. Questions with one answer, tick boxes, dates, numbers and typed text. One file can hold several languages. A checker that finds dead ends, loops, gaps in date or number rules and missing images. Date rules that count calendar days in a set time zone.</li>
-<li><b>For the website</b>One script tag, 42.4 KB minified, no dependencies. Styles stay inside a shadow root. English and Hindi interface text, and a right-to-left layout for languages that need it. No tracking, and no requests apart from the guide and its images.</li>
+<li><b>For the website</b>One script tag, 50.3 KB minified, no dependencies. Styles stay inside a shadow root. English and Hindi interface text, and a right-to-left layout for languages that need it. No tracking, and no requests apart from the guide, its images and a message you chose to connect.</li>
 </ul>
 
 <h2>How the parts fit</h2>
@@ -70,23 +86,23 @@
 <h2>What is real and what is a stand-in</h2>
 <ul>
 <li>There is no server and no account. Nothing a customer types leaves their browser unless they choose to send it.</li>
-<li>"Send on WhatsApp" and "Send by email" are ordinary links that open the customer's own app with the text filled in. guidetree does not send messages and is not connected to any messaging or help desk service.</li>
-<li>An eligibility result is worked out from what the customer typed. It is not looked up in an order system, so confirm it before you act on it.</li>
+<li>"Send on WhatsApp" and "Send by email" are ordinary links that open the customer's own app with the text filled in. You can also connect <a href="embedding.html#send">your own help desk</a>. That button is tested with a small example receiver, not with a real help desk product.</li>
+<li>An eligibility result is worked out from what the customer typed. guidetree does not look it up in an order system. Your page can <a href="embedding.html#known">fill in what it knows</a>, but confirm the result before you act on it.</li>
 <li>The sample companies, the club, the phone number and the policies are invented.</li>
 <li>The Hindi interface text is a first draft that still needs a native speaker's review.</li>
-<li>No sample is translated into a second language inside one file, and there is no right-to-left language file. Both features are tested with made-up words, not with real text in those languages.</li>
+<li>The Urdu and Arabic language files are drafts that no native reader has checked. They are not built in, and you load them yourself.</li>
 </ul>
 
 <h2>Limits</h2>
 <ul>
 <li>Your guide file is public to anyone who can open the page. Do not put private policy notes in it.</li>
 <li>Progress is saved unencrypted in the customer's browser. Turn it off for sensitive questions or shared computers.</li>
-<li>Tested in Chrome only so far. It should work in recent versions of Safari and Firefox.</li>
+<li>The tests walk a guide in Chrome, Firefox and WebKit, the engine of Safari, on a computer. It has not been checked on a real phone.</li>
 <li>It has not been tested by people who use screen readers. Automated checks do not find everything.</li>
 </ul>
 
 </main>
-<footer>guidetree is open source under the MIT licence. These pages describe version 0.2.0. The companies, the club and the contact details in the examples are made up.</footer>
+<footer>guidetree is open source under the MIT licence. These pages describe the newest files, which are ahead of version 0.2.0. The <a href="https://github.com/ragnar-lothbrok/guidetree/blob/main/CHANGELOG.md">changelog</a> lists what was added. The companies, the club and the contact details in the examples are made up.</footer>
 </div>
 </body>
 </html>

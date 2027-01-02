@@ -3,16 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>guidetree docs: Markdown outline</title>
-<meta name="description" content="Write a guidetree guide as a plain Markdown outline and turn it into the JSON file.">
+<title>Write a decision tree in Markdown | guidetree</title>
+<meta name="description" content="Write a troubleshooting guide or checklist as a plain Markdown outline and turn it into a working guide file with one command. With a full example.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/guidetree/docs/markdown.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="guidetree">
+<meta property="og:title" content="Write a decision tree in Markdown | guidetree">
+<meta property="og:description" content="Write a troubleshooting guide or checklist as a plain Markdown outline and turn it into a working guide file with one command. With a full example.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/guidetree/docs/markdown.html">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A guide drawn as a trail map, with the walked way marked and a flag at the result">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Write a decision tree in Markdown | guidetree">
+<meta name="twitter:description" content="Write a troubleshooting guide or checklist as a plain Markdown outline and turn it into a working guide file with one command. With a full example.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/guidetree/docs/social.png">
+<meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../site.css">
+<script src="../site/theme.js"></script>
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17 7 9M16 17l9-8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><circle cx="7" cy="8" r="4.500" fill="#ffc83d"/><circle cx="25" cy="8" r="4.500" fill="#fff"/></svg>guidetree</a>
+<a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29v-9M16 20C16 14 9 15 9 9M16 20c0-6 7-5 7-11" fill="none" stroke="#fbf4df" stroke-width="3.500" stroke-linecap="round"/><path d="M9 3l5 5-5 5-5-5z" fill="#eab04c"/><path d="M22 12V3l7 3-7 3" fill="#fbf4df" stroke="#fbf4df" stroke-width="2" stroke-linejoin="round"/></svg>guidetree</a>
 <nav aria-label="Site"><a href="../">Demo</a><a href="../editor/">Editor</a><a href="https://github.com/ragnar-lothbrok/guidetree">GitHub</a></nav>
 </header>
 <div class="doc">
@@ -100,11 +116,11 @@ It has your model number and what you tried.</code></pre>
 
 <h2 id="steps">Steps</h2>
 <p>A step begins with <code>## name: Title</code>. The name is what other steps point to. Plain paragraphs under it are the text of the step. What else you write decides the type:</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Table 2: You write, You get"><table><thead><tr><th scope="col">You write</th><th scope="col">You get</th></tr></thead><tbody><tr><td><code>- Answer -&gt; step</code></td><td>A <code>question</code>. Each line is a button that leads to a step.</td></tr><tr><td><code>1. Do this</code> lines, then <code>-&gt; step</code> or answers</td><td>An <code>instruction</code> with numbered actions.</td></tr><tr><td>Only <code>-&gt; step</code> or <code>next: step</code></td><td>An <code>instruction</code> with a Continue button.</td></tr><tr><td><code>- Box</code> lines without an arrow, and <code>next: step</code></td><td>A <code>multiple</code> step: choose all that apply.</td></tr><tr><td><code>- [ ] Item</code></td><td>A <code>checklist</code>.</td></tr><tr><td>Nothing that leads on</td><td>An <code>end</code> step. Add <code>outcome: good</code>, <code>bad</code> or <code>info</code> for the icon.</td></tr><tr><td><code>type: text</code></td><td>A typed answer. Needs <code>next: step</code>.</td></tr><tr><td><code>type: date</code> or <code>type: number</code></td><td>A date or number check. Each <code>- limit -&gt; step</code> line is a rule.</td></tr><tr><td><code>type: support</code></td><td>The message for support.</td></tr></tbody></table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Table 2: You write, You get"><table><thead><tr><th scope="col">You write</th><th scope="col">You get</th></tr></thead><tbody><tr><td><code>- Answer -&gt; step</code></td><td>A <code>question</code>. Each line is a button that leads to a step.</td></tr><tr><td><code>1. Do this</code> lines, then <code>-&gt; step</code> or answers</td><td>An <code>instruction</code> with numbered actions.</td></tr><tr><td>Only <code>-&gt; step</code> or <code>next: step</code></td><td>An <code>instruction</code> with a Continue button.</td></tr><tr><td><code>- Box</code> lines without an arrow, and <code>next: step</code></td><td>A <code>multiple</code> step: choose all that apply.</td></tr><tr><td><code>type: multiple</code> and some <code>- Box -&gt; step</code> lines</td><td>The same, and a box with an arrow leads to its own step when it is ticked.</td></tr><tr><td><code>- [ ] Item</code></td><td>A <code>checklist</code>.</td></tr><tr><td>Nothing that leads on</td><td>An <code>end</code> step. Add <code>outcome: good</code>, <code>bad</code> or <code>info</code> for the icon.</td></tr><tr><td><code>type: text</code></td><td>A typed answer. Needs <code>next: step</code>.</td></tr><tr><td><code>type: date</code> or <code>type: number</code></td><td>A date or number check. Each <code>- limit -&gt; step</code> line is a rule.</td></tr><tr><td><code>type: support</code></td><td>The message for support.</td></tr></tbody></table></div>
 <p>A <code>type:</code> line always wins over what the lists suggest.</p>
 
 <h3 id="settings">Settings of a step</h3>
-<div class="scroll wide" tabindex="0" role="region" aria-label="Table 3: Line, For, What it sets"><table><thead><tr><th scope="col">Line</th><th scope="col">For</th><th scope="col">What it sets</th></tr></thead><tbody><tr><td><code>next: step</code></td><td>instruction, multiple, text</td><td>Where Continue leads. <code>-&gt; step</code> on its own line means the same.</td></tr><tr><td><code>label: Model number</code></td><td>text, date, number</td><td>The label of the box.</td></tr><tr><td><code>max length: 20</code></td><td>text</td><td><code>maxLength</code>.</td></tr><tr><td><code>optional: yes</code></td><td>text</td><td>The customer may leave it empty.</td></tr><tr><td><code>unit: sheets</code>, <code>decimals: 2</code></td><td>number</td><td>The unit and the number of decimals.</td></tr><tr><td><code>min: 0</code>, <code>max: 500</code></td><td>number, date, multiple</td><td>The lowest and highest value allowed, as numbers or dates. In a <code>multiple</code> step, <code>min</code> is the least number of boxes.</td></tr><tr><td><code>allow future: yes</code></td><td>date</td><td>Dates after today may be entered.</td></tr><tr><td><code>outcome: good</code></td><td>end</td><td>The icon.</td></tr><tr><td><code>comment: ...</code></td><td>any</td><td>A note for other writers.</td></tr></tbody></table></div>
+<div class="scroll wide" tabindex="0" role="region" aria-label="Table 3: Line, For, What it sets"><table><thead><tr><th scope="col">Line</th><th scope="col">For</th><th scope="col">What it sets</th></tr></thead><tbody><tr><td><code>next: step</code></td><td>instruction, multiple, text</td><td>Where Continue leads. <code>-&gt; step</code> on its own line means the same.</td></tr><tr><td><code>label: Model number</code></td><td>text, date, number</td><td>The label of the box.</td></tr><tr><td><code>max length: 20</code></td><td>text</td><td><code>maxLength</code>.</td></tr><tr><td><code>min length: 6</code></td><td>text</td><td><code>minLength</code>.</td></tr><tr><td><code>format: digits</code></td><td>text</td><td>What may be typed: <code>digits</code> or <code>letters-digits</code>.</td></tr><tr><td><code>optional: yes</code></td><td>text</td><td>The customer may leave it empty.</td></tr><tr><td><code>unit: sheets</code>, <code>decimals: 2</code></td><td>number</td><td>The unit and the number of decimals.</td></tr><tr><td><code>min: 0</code>, <code>max: 500</code></td><td>number, date, multiple</td><td>The lowest and highest value allowed, as numbers or dates. In a <code>multiple</code> step, <code>min</code> is the least number of boxes.</td></tr><tr><td><code>allow future: yes</code></td><td>date</td><td>Dates after today may be entered.</td></tr><tr><td><code>outcome: good</code></td><td>end</td><td>The icon.</td></tr><tr><td><code>comment: ...</code></td><td>any</td><td>A note for other writers.</td></tr></tbody></table></div>
 
 <h3 id="rules">Rules</h3>
 <p>In a date or number step, the words before the arrow are the limit. Join two limits with <code>and</code>. The first rule that matches is used.</p>
@@ -119,14 +135,14 @@ It has your model number and what you tried.</code></pre>
 
 <h2 id="limits">What the outline cannot do</h2>
 <ul>
-<li>Translations, and items with more than one condition. Add those to the JSON file afterwards, or use the editor.</li>
+<li>Translations. They stay in the JSON file when you convert again. To translate without JSON, use the editor or a <a href="checks.html#words">table for a translator</a>.</li>
 <li>Bold, italics, tables and headings below <code>##</code>. All text is shown as plain text.</li>
 <li>A paragraph cannot begin with one of the setting words followed by a colon, such as <code>next:</code> or <code>label:</code>, because that is read as a setting.</li>
-<li>If you write your own ids in the JSON and convert again, they are replaced. Put ids in the outline with <code>id:</code> lines.</li>
+<li>If you write your own ids in the JSON and convert again, they are replaced. Put ids in the outline with <code>id:</code> lines. An outline made from a JSON guide with <a href="checks.html#outline"><code>guidetree outline</code></a>, or downloaded from the editor, already has them.</li>
 </ul>
 
 </main>
-<footer>guidetree is open source under the MIT licence. These pages describe version 0.2.0. The companies, the club and the contact details in the examples are made up.</footer>
+<footer>guidetree is open source under the MIT licence. These pages describe the newest files, which are ahead of version 0.2.0. The <a href="https://github.com/ragnar-lothbrok/guidetree/blob/main/CHANGELOG.md">changelog</a> lists what was added. The companies, the club and the contact details in the examples are made up.</footer>
 </div>
 </body>
 </html>

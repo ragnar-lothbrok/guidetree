@@ -8,7 +8,10 @@ import { chromium, firefox, webkit } from 'playwright-core';
 import { STEP_TYPES } from '../src/guide.js';
 import { featureGuide, sample } from './helpers.js';
 
-const launch = { Chrome: () => chromium.launch({ channel: 'chrome' }), Firefox: () => firefox.launch(), WebKit: () => webkit.launch() };
+const launch = { Chrome: () => chromium.launch({ channel: 'chrome', timeout: 120_000 }), Firefox: () => firefox.launch({ timeout: 120_000 }), WebKit: () => webkit.launch({ timeout: 120_000 }) };
+
+// A browser can hang on a busy computer. Then the test must fail, not wait for ever.
+const LIMIT = { timeout: 420_000 };
 
 async function open(name, t) {
   try {
@@ -16,17 +19,19 @@ async function open(name, t) {
     t.after(() => browser.close());
     return browser;
   } catch (error) {
-    if (process.env.CI) throw error;
+    // Only a missing browser is skipped. One that is installed but does not start is a failure.
+    if (process.env.CI || !/is not found|doesn't exist/i.test(error.message)) throw error;
     t.skip(`${name} is not installed`);
     return null;
   }
 }
 
 for (const name of Object.keys(launch)) {
-  test(`${name}: a customer types, ticks, leaves, comes back and asks for help`, async (t) => {
+  test(`${name}: a customer types, ticks, leaves, comes back and asks for help`, LIMIT, async (t) => {
     const browser = await open(name, t);
     if (!browser) return;
     const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'en-GB' });
+    context.setDefaultTimeout(90_000); // a busy computer is slow, not wrong
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -69,7 +74,7 @@ for (const name of Object.keys(launch)) {
   });
 }
 
-test('axe, with colour contrast, on every type of step in light and dark with three accents', async (t) => {
+test('axe, with colour contrast, on every type of step in light and dark with three accents', LIMIT, async (t) => {
   const browser = await open('Chrome', t);
   if (!browser) return;
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
@@ -101,7 +106,9 @@ test('axe, with colour contrast, on every type of step in light and dark with th
         for (const { guide, steps, rtl } of all) {
           const host = document.createElement('div');
           document.querySelector('main').replaceChildren(host);
-          const widget = window.guidetree.mount(host, { guide, theme, accent, resume: false });
+          const widget = window.guidetree.mount(host, {
+            guide, theme, accent, resume: false, known: { model: 'PX-200', order: 'AB-7' }, send: async () => { throw new Error('test'); },
+          });
           for (const step of steps) {
             widget.show(step);
             if (rtl && theme === 'light' && accent === '#0b5d3b') {
@@ -112,6 +119,8 @@ test('axe, with colour contrast, on every type of step in light and dark with th
                 heading: side('h2'), tick: side('.item input'), restartLeft: (() => { const b = root.querySelector('.top button'); return b ? Math.round(b.getBoundingClientRect().left - box.left) : null; })() });
             }
             await look(`${theme} ${accent} ${step}`);
+            const send = host.shadowRoot.querySelector('.send button');
+            if (send) { send.click(); await new Promise((done) => { setTimeout(done); }); await look(`${theme} ${accent} ${step} not sent`); }
             const form = host.shadowRoot.querySelector('form');
             if (form) { form.requestSubmit(); await look(`${theme} ${accent} ${step} with an error`); }
           }
@@ -131,4 +140,36 @@ test('axe, with colour contrast, on every type of step in light and dark with th
   }
   assert.equal(measured, runs, 'contrast was measured every time');
   assert.deepEqual(errors, []);
+});
+
+test('axe finds no problems on the public pages in light and dark, and none scrolls sideways', LIMIT, async (t) => {
+  const browser = await open('Chrome', t);
+  if (!browser) return;
+  const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2', png: 'image/png' };
+  const pages = ['index.html', 'editor/index.html', 'docs/index.html', 'docs/guide-format.html', 'docs/embedding.html', 'docs/markdown.html', 'docs/checks.html'];
+  await Promise.all(['light', 'dark'].map(async (colorScheme) => {
+    const context = await browser.newContext({ colorScheme, reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await context.route('**/*', (route) => {
+      const { host, pathname } = new URL(route.request().url());
+      const file = `.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`;
+      try {
+        assert.equal(host, 'shop.example');
+        return route.fulfill({ contentType: types[file.split('.').pop()], body: readFileSync(file) });
+      } catch { return route.fulfill({ status: 404, body: '' }); }
+    });
+    for (const path of pages) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`https://shop.example/${path}`);
+      await page.locator('.theme select').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(axe.source);
+      const found = await page.evaluate(async () => (await window.axe.run(document)).violations.map((v) => `${v.id} ${v.nodes[0].html.slice(0, 140)}`));
+      assert.deepEqual(found, [], `${path} in ${colorScheme}`);
+      for (const width of [360, 768, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} at ${width}px`);
+      }
+    }
+  }));
 });

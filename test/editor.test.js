@@ -315,3 +315,67 @@ test('an item can depend on several steps, set in the form', async () => {
   assert.equal(item().showIf, undefined);
   assert.deepEqual(e.errors, []);
 });
+
+test('a step can be copied with its translation, and found by any of its words', async () => {
+  const e = await editor({ draft: { guide: featureGuide(), base: '' } });
+  e.press('#tree', 'What do you need?');
+  e.press('#form', 'Copy this step');
+  const { steps, translations } = e.saved();
+  assert.deepEqual(Object.keys(steps), ['who', 'order', 'extras', 'extras-copy', 'list', 'help']);
+  assert.deepEqual(steps['extras-copy'].options, steps.extras.options);
+  assert.equal(steps['extras-copy'].title, 'What do you need? (copy)');
+  assert.deepEqual(translations.eo.steps['extras-copy'], translations.eo.steps.extras);
+  assert.equal(e.byLabel('Step ID').value, 'extras-copy');
+  e.press('#form', 'Copy this step');
+  assert.ok(e.saved().steps['extras-copy-copy']);
+
+  const nodes = () => [...e.$('#tree').querySelectorAll('.node')].map((n) => n.querySelector('span').firstChild.textContent);
+  const all = nodes().length;
+  e.type(e.$('#find'), 'size CHART');
+  assert.deepEqual(nodes(), ['Bring these']);
+  assert.match(e.$('#found').textContent, /^1 of 7 steps/);
+  e.type(e.$('#find'), 'zebra');
+  assert.match(e.$('#found').textContent, /No step/);
+  e.type(e.$('#find'), '');
+  assert.equal(nodes().length, all);
+  assert.deepEqual(e.errors, []);
+});
+
+test('a ticked box can be sent to its own step in the form', async () => {
+  const e = await editor({ draft: { guide: featureGuide(), base: '' } });
+  e.press('#tree', 'What do you need?');
+  e.type(e.byLabel('If ticked, go to', 1), 'help', 'change');
+  assert.equal(e.saved().steps.extras.options[1].next, 'help');
+  assert.match(e.$('#problems').textContent, /No problems found/);
+  assert.match(e.$('#tree').textContent, /Otherwise/);
+  e.type(e.byLabel('If ticked, go to', 1), '-', 'change');
+  assert.equal('next' in e.saved().steps.extras.options[1], false);
+  e.press('#tree', 'What is your order number?');
+  e.type(e.byLabel('What may be typed'), 'digits', 'change');
+  assert.equal(e.saved().steps.order.format, 'digits');
+  assert.deepEqual(e.errors, []);
+});
+
+test('a guide can be downloaded as an outline, and a translation as a table and put back', async () => {
+  const e = await editor({ draft: { guide: featureGuide(), base: '' } });
+  const files = [];
+  e.window.Blob = class { constructor(parts) { files.push(parts.join('')); } };
+  e.window.URL.createObjectURL = () => 'blob:x';
+  e.window.URL.revokeObjectURL = () => {};
+  e.window.HTMLAnchorElement.prototype.click = () => {};
+  e.$('#publish').click();
+  e.$('#outline').click();
+  assert.match(files[0], /^# Join/);
+  assert.match(e.$('#usewarn').textContent, /translations/);
+  e.press('#tree', 'Join');
+  e.press('#form', 'Table for a translator');
+  const input = e.byLabel('Put a filled-in table back (.csv)');
+  Object.defineProperty(input, 'files', { value: [{ name: 'g.csv', text: async () => files[1].replace(',JOIN', ',JOIN US') }] });
+  input.dispatchEvent(new e.window.Event('change'));
+  await wait(20);
+  assert.equal(e.saved().translations.eo.title, 'JOIN US');
+  assert.match(e.$('#status').textContent, /eo: \d+ text\(s\) added/);
+  e.$('#undo').click();
+  assert.equal(e.saved().translations.eo.title, 'JOIN');
+  assert.deepEqual(e.errors, []);
+});

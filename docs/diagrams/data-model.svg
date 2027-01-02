@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1230 1010" width="1230" height="1010" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937" role="img" aria-label="Data model">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#374151"/></marker></defs>
 <rect width="100%" height="100%" fill="#fff"/>
-<rect x="20" y="60" width="210" height="90" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="20" y="60" width="210" height="90" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="30" y="79" text-anchor="start" font-weight="700">Support</text>
-<path d="M20 88h210" stroke="#16a34a"/>
+<path d="M20 88h210" stroke="#1f6b42"/>
 <text x="30" y="105" text-anchor="start">whatsapp</text>
 <text x="30" y="123" text-anchor="start">email</text>
 <text x="30" y="141" text-anchor="start">phone</text>
-<rect x="350" y="60" width="210" height="288" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="350" y="60" width="210" height="288" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="360" y="79" text-anchor="start" font-weight="700">Guide</text>
-<path d="M350 88h210" stroke="#16a34a"/>
+<path d="M350 88h210" stroke="#1f6b42"/>
 <text x="360" y="105" text-anchor="start">guidetree: always 1</text>
 <text x="360" y="123" text-anchor="start">id</text>
 <text x="360" y="141" text-anchor="start">kind</text>
@@ -24,22 +24,22 @@
 <text x="360" y="303" text-anchor="start">support</text>
 <text x="360" y="321" text-anchor="start">translations</text>
 <text x="360" y="339" text-anchor="start">steps</text>
-<rect x="680" y="60" width="210" height="126" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="680" y="60" width="210" height="126" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="690" y="79" text-anchor="start" font-weight="700">Translation</text>
-<path d="M680 88h210" stroke="#16a34a"/>
+<path d="M680 88h210" stroke="#1f6b42"/>
 <text x="690" y="105" text-anchor="start">name</text>
 <text x="690" y="123" text-anchor="start">title</text>
 <text x="690" y="141" text-anchor="start">intro</text>
 <text x="690" y="159" text-anchor="start">note</text>
 <text x="690" y="177" text-anchor="start">steps: words only</text>
-<rect x="1000" y="60" width="210" height="72" rx="7" fill="#fef3c7" stroke="#d97706"/>
+<rect x="1000" y="60" width="210" height="72" rx="7" fill="#fbe6b8" stroke="#b87508"/>
 <text x="1010" y="79" text-anchor="start" font-weight="700">Editor draft</text>
-<path d="M1000 88h210" stroke="#d97706"/>
+<path d="M1000 88h210" stroke="#b87508"/>
 <text x="1010" y="105" text-anchor="start">guide</text>
 <text x="1010" y="123" text-anchor="start">base</text>
-<rect x="1000" y="190" width="210" height="162" rx="7" fill="#fef3c7" stroke="#d97706"/>
+<rect x="1000" y="190" width="210" height="162" rx="7" fill="#fbe6b8" stroke="#b87508"/>
 <text x="1010" y="209" text-anchor="start" font-weight="700">Saved progress</text>
-<path d="M1000 218h210" stroke="#d97706"/>
+<path d="M1000 218h210" stroke="#b87508"/>
 <text x="1010" y="235" text-anchor="start">v: always 1</text>
 <text x="1010" y="253" text-anchor="start">id: the guide</text>
 <text x="1010" y="271" text-anchor="start">from: a step</text>
@@ -47,26 +47,26 @@
 <text x="1010" y="307" text-anchor="start">savedAt</text>
 <text x="1010" y="325" text-anchor="start">history</text>
 <text x="1010" y="343" text-anchor="start">ticks</text>
-<rect x="1000" y="420" width="210" height="126" rx="7" fill="#fef3c7" stroke="#d97706"/>
+<rect x="1000" y="420" width="210" height="126" rx="7" fill="#fbe6b8" stroke="#b87508"/>
 <text x="1010" y="439" text-anchor="start" font-weight="700">History entry</text>
-<path d="M1000 448h210" stroke="#d97706"/>
+<path d="M1000 448h210" stroke="#b87508"/>
 <text x="1010" y="465" text-anchor="start">step</text>
 <text x="1010" y="483" text-anchor="start">wording</text>
 <text x="1010" y="501" text-anchor="start">value: empty if typed</text>
 <text x="1010" y="519" text-anchor="start">next: a step</text>
 <text x="1010" y="537" text-anchor="start">stuck</text>
-<rect x="20" y="420" width="210" height="144" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="20" y="420" width="210" height="144" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="30" y="439" text-anchor="start" font-weight="700">Option</text>
-<path d="M20 448h210" stroke="#16a34a"/>
+<path d="M20 448h210" stroke="#1f6b42"/>
 <text x="30" y="465" text-anchor="start">id</text>
 <text x="30" y="483" text-anchor="start">label</text>
 <text x="30" y="501" text-anchor="start">note</text>
 <text x="30" y="519" text-anchor="start">next: a step</text>
 <text x="30" y="537" text-anchor="start">rule</text>
 <text x="30" y="555" text-anchor="start">reason</text>
-<rect x="20" y="610" width="210" height="360" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="20" y="610" width="210" height="360" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="30" y="629" text-anchor="start" font-weight="700">Rule</text>
-<path d="M20 638h210" stroke="#16a34a"/>
+<path d="M20 638h210" stroke="#1f6b42"/>
 <text x="30" y="655" text-anchor="start">id</text>
 <text x="30" y="673" text-anchor="start">next: a step</text>
 <text x="30" y="691" text-anchor="start">rule</text>
@@ -85,9 +85,9 @@
 <text x="30" y="925" text-anchor="start">above</text>
 <text x="30" y="943" text-anchor="start">below</text>
 <text x="30" y="961" text-anchor="start">otherwise</text>
-<rect x="350" y="420" width="210" height="378" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="350" y="420" width="210" height="414" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="360" y="439" text-anchor="start" font-weight="700">Step</text>
-<path d="M350 448h210" stroke="#16a34a"/>
+<path d="M350 448h210" stroke="#1f6b42"/>
 <text x="360" y="465" text-anchor="start">type: one of nine</text>
 <text x="360" y="483" text-anchor="start">title</text>
 <text x="360" y="501" text-anchor="start">text</text>
@@ -104,31 +104,33 @@
 <text x="360" y="699" text-anchor="start">max</text>
 <text x="360" y="717" text-anchor="start">decimals</text>
 <text x="360" y="735" text-anchor="start">allowFuture</text>
-<text x="360" y="753" text-anchor="start">maxLength</text>
-<text x="360" y="771" text-anchor="start">optional</text>
-<text x="360" y="789" text-anchor="start">outcome</text>
-<rect x="680" y="500" width="210" height="144" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<text x="360" y="753" text-anchor="start">minLength</text>
+<text x="360" y="771" text-anchor="start">maxLength</text>
+<text x="360" y="789" text-anchor="start">format</text>
+<text x="360" y="807" text-anchor="start">optional</text>
+<text x="360" y="825" text-anchor="start">outcome</text>
+<rect x="680" y="500" width="210" height="144" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="690" y="519" text-anchor="start" font-weight="700">Item</text>
-<path d="M680 528h210" stroke="#16a34a"/>
+<path d="M680 528h210" stroke="#1f6b42"/>
 <text x="690" y="545" text-anchor="start">id</text>
 <text x="690" y="563" text-anchor="start">label</text>
 <text x="690" y="581" text-anchor="start">note</text>
 <text x="690" y="599" text-anchor="start">optional</text>
 <text x="690" y="617" text-anchor="start">link</text>
 <text x="690" y="635" text-anchor="start">showIf</text>
-<rect x="1000" y="620" width="210" height="72" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="1000" y="620" width="210" height="72" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="1010" y="639" text-anchor="start" font-weight="700">Condition</text>
-<path d="M1000 648h210" stroke="#16a34a"/>
+<path d="M1000 648h210" stroke="#1f6b42"/>
 <text x="1010" y="665" text-anchor="start">step: a step</text>
 <text x="1010" y="683" text-anchor="start">is: ids</text>
-<rect x="680" y="690" width="210" height="72" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="680" y="690" width="210" height="72" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="690" y="709" text-anchor="start" font-weight="700">Link</text>
-<path d="M680 718h210" stroke="#16a34a"/>
+<path d="M680 718h210" stroke="#1f6b42"/>
 <text x="690" y="735" text-anchor="start">label</text>
 <text x="690" y="753" text-anchor="start">url</text>
-<rect x="680" y="800" width="210" height="72" rx="7" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="680" y="800" width="210" height="72" rx="7" fill="#dcebdc" stroke="#1f6b42"/>
 <text x="690" y="819" text-anchor="start" font-weight="700">Image</text>
-<path d="M680 828h210" stroke="#16a34a"/>
+<path d="M680 828h210" stroke="#1f6b42"/>
 <text x="690" y="845" text-anchor="start">src</text>
 <text x="690" y="863" text-anchor="start">alt</text>
 <polyline points="350,105 230,105" fill="none" stroke="#374151" stroke-width="1.4"/>
@@ -143,7 +145,7 @@
 <polyline points="560,560 680,560" fill="none" stroke="#374151" stroke-width="1.4"/>
 <polyline points="890,638 1000,638" fill="none" stroke="#374151" stroke-width="1.4"/>
 <polyline points="560,725 680,725" fill="none" stroke="#374151" stroke-width="1.4"/>
-<polyline points="455,798 455,836 680,836" fill="none" stroke="#374151" stroke-width="1.4"/>
+<polyline points="455,834 455,836 680,836" fill="none" stroke="#374151" stroke-width="1.4"/>
 <text x="290" y="99" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0 or 1</text>
 <text x="620" y="99" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0 or more</text>
 <text x="780" y="30" text-anchor="middle" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">holds one guide</text>
